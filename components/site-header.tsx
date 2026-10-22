@@ -1,18 +1,15 @@
-import { LionMark } from '@/components/lion-mark'
-
 const links = [
   { href: '#approach', label: 'Approach' },
   { href: '#focus', label: 'Focus' },
   { href: '#contact', label: 'Contact' },
-  { href: '/dashboard', label: 'Dashboard' },
+  { href: '/terminal', label: 'Terminal' },
 ]
 
 export function SiteHeader() {
   return (
     <header className="absolute inset-x-0 top-0 z-20">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
-        <a href="#" className="flex items-center gap-3 font-serif text-2xl font-semibold tracking-tight text-primary-foreground">
-          <LionMark className="size-10 bg-primary-foreground" />
+        <a href="#" className="font-serif text-2xl font-semibold tracking-tight text-primary-foreground">
           Simba Fund
         </a>
         <nav aria-label="Main">
