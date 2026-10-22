@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { LionMark } from '@/components/lion-mark'
-import { BarChart3, Globe2, Home, Landmark, LayoutDashboard, LineChart, PieChart } from 'lucide-react'
+import { BarChart3, Globe2, Home, Landmark, LayoutDashboard, LineChart, LogOut, PieChart } from 'lucide-react'
+import { logout } from '@/app/login/actions'
 
 const items = [
   { href: '#overview', label: 'Dashboard', icon: LayoutDashboard },
@@ -45,6 +46,15 @@ export function DashboardSidebar() {
           <Home className="size-4" aria-hidden="true" />
           Back to website
         </Link>
+        <form action={logout}>
+          <button
+            type="submit"
+            className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+          >
+            <LogOut className="size-4" aria-hidden="true" />
+            Sign out
+          </button>
+        </form>
         <p className="flex items-center gap-2 px-3 pt-2 text-xs text-muted-foreground">
           <LineChart className="size-3.5" aria-hidden="true" />
           Paper portfolio only
