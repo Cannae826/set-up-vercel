@@ -155,6 +155,43 @@
   }
 }
 
+@theme inline {
+  --color-up: var(--up);
+  --color-down: var(--down);
+  --color-cyan: var(--cyan);
+}
+
+:root {
+  --up: #15803d;
+  --down: #b91c1c;
+  --cyan: #0e7490;
+}
+
+.terminal {
+  color-scheme: dark;
+  --background: #0e1c15;
+  --foreground: #f6f1e7;
+  --card: #14271d;
+  --card-foreground: #f6f1e7;
+  --popover: #14271d;
+  --popover-foreground: #f6f1e7;
+  --primary: #e0a84e;
+  --primary-foreground: #0e1c15;
+  --secondary: #1c3428;
+  --secondary-foreground: #f6f1e7;
+  --muted: #1c3428;
+  --muted-foreground: #a7b5a9;
+  --accent: #e0a84e;
+  --accent-foreground: #0e1c15;
+  --border: #2a4436;
+  --input: #2a4436;
+  --ring: #e0a84e;
+  --up: #4ade80;
+  --down: #f87171;
+  --cyan: #e5b65c;
+  --sidebar: #0a1610;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
