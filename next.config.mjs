@@ -7,7 +7,10 @@ const nextConfig = {
     unoptimized: true,
   },
   async rewrites() {
-    return [{ source: '/terminal', destination: '/terminal/index.html' }]
+    return [
+      { source: '/terminal', destination: '/terminal/index.html' },
+      { source: '/climate', destination: '/climate/index.html' },
+    ]
   },
   async redirects() {
     return [
