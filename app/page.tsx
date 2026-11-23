@@ -1,6 +1,6 @@
 import { SiteHeader } from '@/components/site-header'
 import { Hero } from '@/components/hero'
-import { Approach, Contact, Focus, SiteFooter, Stats } from '@/components/sections'
+import { About, Approach, NewYork, Philosophy, SiteFooter, Strategies, Technology } from '@/components/sections'
 
 export default function Page() {
   return (
@@ -8,10 +8,12 @@ export default function Page() {
       <SiteHeader />
       <main>
         <Hero />
-        <Stats />
+        <About />
         <Approach />
-        <Focus />
-        <Contact />
+        <Strategies />
+        <Technology />
+        <Philosophy />
+        <NewYork />
       </main>
       <SiteFooter />
     </>
