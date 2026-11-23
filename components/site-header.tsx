@@ -3,7 +3,7 @@ const links = [
   { href: '#focus', label: 'Focus' },
   { href: '#contact', label: 'Contact' },
   { href: '/terminal', label: 'Terminal' },
-  { href: '/copilot', label: 'Copilot' },
+  { href: '/simbagpt', label: 'SimbaGPT' },
 ]
 
 export function SiteHeader() {

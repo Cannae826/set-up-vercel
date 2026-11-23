@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { authConfigured, checkPassword, COOKIE, loginBlocked, makeSession, noteLoginFailure } from '@/lib/copilot/auth'
+import { authConfigured, checkPassword, COOKIE, loginBlocked, makeSession, noteLoginFailure } from '@/lib/simbagpt/auth'
 
 export async function POST(req: NextRequest) {
-  if (!authConfigured()) return NextResponse.json({ error: 'Copilot login is not configured on the server.' }, { status: 503 })
+  if (!authConfigured()) return NextResponse.json({ error: 'SimbaGPT login is not configured on the server.' }, { status: 503 })
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
   if (loginBlocked(ip)) return NextResponse.json({ error: 'Too many attempts. Wait 15 minutes.' }, { status: 429 })
   const body = (await req.json().catch(() => ({}))) as { password?: unknown }

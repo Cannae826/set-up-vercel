@@ -1,8 +1,8 @@
 'use client'
 
 import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react'
-import type { DataPoint, Headline, MarketResult, NewsResult } from '@/lib/copilot/types'
-import type { Source } from '@/lib/copilot/ask'
+import type { DataPoint, Headline, MarketResult, NewsResult } from '@/lib/simbagpt/types'
+import type { Source } from '@/lib/simbagpt/ask'
 
 type ModelKey = 'gpt' | 'claude'
 type Category = 'general' | 'forex' | 'crypto' | 'merger'
@@ -146,7 +146,7 @@ function MarketPanel() {
     setBusy(true)
     setErr('')
     try {
-      setData(await getJSON<MarketResult>('/api/copilot/market'))
+      setData(await getJSON<MarketResult>('/api/simbagpt/market'))
     } catch (e) {
       setErr((e as Error).message)
     }
@@ -178,7 +178,7 @@ function MarketPanel() {
                 e.preventDefault()
                 if (!sym.trim()) return
                 try {
-                  setQuote((await getJSON<{ quote: DataPoint }>(`/api/copilot/market?symbol=${encodeURIComponent(sym.trim())}`)).quote)
+                  setQuote((await getJSON<{ quote: DataPoint }>(`/api/simbagpt/market?symbol=${encodeURIComponent(sym.trim())}`)).quote)
                 } catch (e2) {
                   setErr((e2 as Error).message)
                 }
@@ -204,7 +204,7 @@ function NewsPanel({ category, setCategory }: { category: Category; setCategory:
     setBusy(true)
     setErr('')
     try {
-      setNews(await getJSON<NewsResult>(`/api/copilot/news?category=${c}`))
+      setNews(await getJSON<NewsResult>(`/api/simbagpt/news?category=${c}`))
     } catch (e) {
       setErr((e as Error).message)
     }
@@ -310,7 +310,7 @@ function AskPanel({ category, onAnswered }: { category: Category; onAnswered: ()
     setBusy(true)
     setErr('')
     try {
-      const a = await getJSON<Answer>('/api/copilot/ask', {
+      const a = await getJSON<Answer>('/api/simbagpt/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question, model, category, includeNews, includeMarket, symbol }),
@@ -327,7 +327,7 @@ function AskPanel({ category, onAnswered }: { category: Category; onAnswered: ()
   return (
     <section className="cp-panel cp-ask" aria-labelledby="ask-h">
       <div className="cp-head">
-        <h2 id="ask-h">Ask Copilot</h2>
+        <h2 id="ask-h">Ask SimbaGPT</h2>
         <div className="cp-seg" role="group" aria-label="Model">
           {(['gpt', 'claude'] as const).map((m) => (
             <button key={m} aria-pressed={model === m} onClick={() => setModel(m)}>{m === 'gpt' ? 'GPT' : 'Claude'}</button>
@@ -380,12 +380,12 @@ function AskPanel({ category, onAnswered }: { category: Category; onAnswered: ()
   )
 }
 
-export function CopilotApp() {
+export function SimbaGPTApp() {
   const [category, setCategory] = useState<Category>('general')
   const [usage, setUsage] = useState<Usage | null>(null)
   const loadUsage = useCallback(async () => {
     try {
-      setUsage(await getJSON<Usage>('/api/copilot/usage'))
+      setUsage(await getJSON<Usage>('/api/simbagpt/usage'))
     } catch {
       /* panel shows loading */
     }
@@ -397,12 +397,12 @@ export function CopilotApp() {
   return (
     <main className="cp-main">
       <div className="cp-titlebar">
-        <h1>Simba <em>Copilot</em></h1>
+        <h1>Simba<em>GPT</em></h1>
         <p className="cp-muted">Real market news and data from Finnhub and FRED, with optional AI summaries that cite their sources. Not investment advice.</p>
         <button
           className="cp-btn ghost"
           onClick={async () => {
-            await fetch('/api/copilot/logout', { method: 'POST' })
+            await fetch('/api/simbagpt/logout', { method: 'POST' })
             location.reload()
           }}
         >

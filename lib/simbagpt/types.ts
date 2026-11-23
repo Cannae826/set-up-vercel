@@ -1,4 +1,4 @@
-// Shared types for Simba Copilot. Every figure carries where it came from and when.
+// Shared types for SimbaGPT. Every figure carries where it came from and when.
 
 export type Freshness = 'fresh' | 'delayed' | 'stale' | 'unavailable'
 

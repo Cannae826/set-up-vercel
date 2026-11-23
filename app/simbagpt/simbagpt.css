@@ -1,4 +1,4 @@
-/* Simba Copilot — same dark terminal palette as the Delta One 3D pages. Scoped under .cp. */
+/* SimbaGPT — same dark terminal palette as the Delta One 3D pages. Scoped under .cp. */
 .cp {
   --bg: #0a0d12; --panel: #11161d; --panel-2: #171e27; --line: #222b36; --line-strong: #2f3a47;
   --fg: #e6edf3; --muted: #8b98a8; --faint: #5d6a7a; --accent: #ffa028; --accent-soft: rgba(255, 160, 40, .12);

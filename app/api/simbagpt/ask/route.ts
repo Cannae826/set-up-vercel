@@ -1,8 +1,8 @@
 // The only route that calls an LLM — and only when the user asks a question.
 import { z } from 'zod'
-import { ask } from '@/lib/copilot/ask'
-import { requireUser } from '@/lib/copilot/auth'
-import { NEWS_CATEGORIES } from '@/lib/copilot/finnhub'
+import { ask } from '@/lib/simbagpt/ask'
+import { requireUser } from '@/lib/simbagpt/auth'
+import { NEWS_CATEGORIES } from '@/lib/simbagpt/finnhub'
 
 export const maxDuration = 60
 

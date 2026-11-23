@@ -1,7 +1,7 @@
 // Headlines straight from Finnhub — no LLM involved.
 import type { NextRequest } from 'next/server'
-import { requireUser } from '@/lib/copilot/auth'
-import { getCompanyNews, getNews, NEWS_CATEGORIES, type NewsCategory } from '@/lib/copilot/finnhub'
+import { requireUser } from '@/lib/simbagpt/auth'
+import { getCompanyNews, getNews, NEWS_CATEGORIES, type NewsCategory } from '@/lib/simbagpt/finnhub'
 
 export async function GET(req: NextRequest) {
   const auth = await requireUser()

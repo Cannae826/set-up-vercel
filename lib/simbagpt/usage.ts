@@ -1,11 +1,11 @@
 // Token and cost tracking without a database.
 //
-// - Every AI request is tagged "simba-copilot" in AI Gateway, so the gateway's own
+// - Every AI request is tagged "simbagpt" in AI Gateway, so the gateway's own
 //   records are the durable history (dashboard, and the spend report API on Pro).
 // - This module keeps a small in-memory log for the page and enforces:
-//     * a monthly budget (COPILOT_MONTHLY_BUDGET_USD, default $5), using the gateway
+//     * a monthly budget (SIMBAGPT_MONTHLY_BUDGET_USD, default $5), using the gateway
 //       spend report when available, otherwise this instance's log;
-//     * a per-user hourly request limit (COPILOT_MAX_REQUESTS_PER_HOUR, default 30).
+//     * a per-user hourly request limit (SIMBAGPT_MAX_REQUESTS_PER_HOUR, default 30).
 // - In-memory state is per server instance and resets on redeploy. The hard,
 //   cross-instance cap is the prepaid AI Gateway credit balance: keep auto top-up off.
 
@@ -13,7 +13,7 @@ import 'server-only'
 import { gateway } from 'ai'
 import { cached } from './cache'
 
-export const TAG = 'simba-copilot'
+export const TAG = 'simbagpt'
 
 export interface UsageRecord {
   at: string
@@ -30,8 +30,8 @@ const log: UsageRecord[] = []
 const pending = new Map<string, number>() // reservation id -> reserved USD
 const hits = new Map<string, number[]>() // user -> request timestamps
 
-export const budgetUsd = () => Number(process.env.COPILOT_MONTHLY_BUDGET_USD || 5)
-const perHour = () => Number(process.env.COPILOT_MAX_REQUESTS_PER_HOUR || 30)
+export const budgetUsd = () => Number(process.env.SIMBAGPT_MONTHLY_BUDGET_USD || 5)
+const perHour = () => Number(process.env.SIMBAGPT_MAX_REQUESTS_PER_HOUR || 30)
 
 const monthStart = () => new Date().toISOString().slice(0, 8) + '01'
 const today = () => new Date().toISOString().slice(0, 10)
@@ -41,7 +41,7 @@ function localMonthSpend() {
   return log.filter((r) => r.at >= m).reduce((s, r) => s + r.costUsd, 0)
 }
 
-/** Month-to-date spend for Copilot-tagged requests from AI Gateway (Pro/Enterprise only). */
+/** Month-to-date spend for SimbaGPT-tagged requests from AI Gateway (Pro/Enterprise only). */
 async function gatewayMonthSpend(): Promise<{ usd: number; inputTokens: number; outputTokens: number; requests: number } | null> {
   try {
     return await cached('gw:spend', 5 * 60_000, async () => {
@@ -85,7 +85,7 @@ export async function reserve(user: string, worstCaseUsd: number): Promise<Reser
   const spent = Math.max(report?.usd ?? 0, localMonthSpend())
   const held = [...pending.values()].reduce((a, b) => a + b, 0)
   if (spent + held + worstCaseUsd > budgetUsd())
-    return { ok: false, status: 402, error: `Monthly AI budget of $${budgetUsd().toFixed(2)} reached ($${spent.toFixed(4)} spent). Raise COPILOT_MONTHLY_BUDGET_USD to continue.` }
+    return { ok: false, status: 402, error: `Monthly AI budget of $${budgetUsd().toFixed(2)} reached ($${spent.toFixed(4)} spent). Raise SIMBAGPT_MONTHLY_BUDGET_USD to continue.` }
 
   recent.push(now)
   hits.set(user, recent)

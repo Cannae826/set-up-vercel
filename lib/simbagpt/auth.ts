@@ -1,17 +1,17 @@
-// Server-side access control for Simba Copilot (admin-only to start).
-// A password from COPILOT_ADMIN_PASSWORD exchanges for an HMAC-signed, httpOnly
-// session cookie (secret: COPILOT_SESSION_SECRET). If either is missing, Copilot
+// Server-side access control for SimbaGPT (admin-only to start).
+// A password from SIMBAGPT_ADMIN_PASSWORD exchanges for an HMAC-signed, httpOnly
+// session cookie (secret: SIMBAGPT_SESSION_SECRET). If either is missing, SimbaGPT
 // stays locked. This is independent of the terminal's browser-only demo login.
 
 import 'server-only'
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { cookies } from 'next/headers'
 
-export const COOKIE = 'simba_copilot'
+export const COOKIE = 'simbagpt_session'
 const MAX_AGE = 12 * 60 * 60 // 12 hours
 
-const secret = () => process.env.COPILOT_SESSION_SECRET || ''
-export const authConfigured = () => !!process.env.COPILOT_ADMIN_PASSWORD && secret().length >= 32
+const secret = () => process.env.SIMBAGPT_SESSION_SECRET || ''
+export const authConfigured = () => !!process.env.SIMBAGPT_ADMIN_PASSWORD && secret().length >= 32
 
 const b64 = (s: string | Buffer) => Buffer.from(s).toString('base64url')
 const sign = (payload: string) => createHmac('sha256', secret()).update(payload).digest('base64url')
@@ -23,7 +23,7 @@ function safeEqual(a: string, b: string) {
 }
 
 export function checkPassword(password: string) {
-  return authConfigured() && safeEqual(password, process.env.COPILOT_ADMIN_PASSWORD as string)
+  return authConfigured() && safeEqual(password, process.env.SIMBAGPT_ADMIN_PASSWORD as string)
 }
 
 export function makeSession(user = 'admin') {
@@ -51,7 +51,7 @@ export async function currentUser() {
 /** For route handlers: returns the user or a 401 Response. */
 export async function requireUser(): Promise<{ user: string } | Response> {
   const s = await currentUser()
-  return s ?? Response.json({ error: 'Sign in to Simba Copilot first.' }, { status: 401 })
+  return s ?? Response.json({ error: 'Sign in to SimbaGPT first.' }, { status: 401 })
 }
 
 // Simple login throttle: 5 failures per IP per 15 minutes (per instance).

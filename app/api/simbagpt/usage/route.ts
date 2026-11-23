@@ -1,6 +1,6 @@
-import { requireUser } from '@/lib/copilot/auth'
-import { MODEL_LABELS, modelId, priceFor } from '@/lib/copilot/models'
-import { usageSummary } from '@/lib/copilot/usage'
+import { requireUser } from '@/lib/simbagpt/auth'
+import { MODEL_LABELS, modelId, priceFor } from '@/lib/simbagpt/models'
+import { usageSummary } from '@/lib/simbagpt/usage'
 
 export async function GET() {
   const auth = await requireUser()

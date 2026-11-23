@@ -1,8 +1,8 @@
 // Market figures straight from FRED and Finnhub — no LLM involved.
 import type { NextRequest } from 'next/server'
-import { requireUser } from '@/lib/copilot/auth'
-import { getQuote, getQuotes } from '@/lib/copilot/finnhub'
-import { getMacro, getTreasuries } from '@/lib/copilot/fred'
+import { requireUser } from '@/lib/simbagpt/auth'
+import { getQuote, getQuotes } from '@/lib/simbagpt/finnhub'
+import { getMacro, getTreasuries } from '@/lib/simbagpt/fred'
 
 export async function GET(req: NextRequest) {
   const auth = await requireUser()

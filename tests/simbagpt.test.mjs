@@ -1,7 +1,7 @@
-// Unit tests for Simba Copilot's freshness labelling (pure functions, no network).
+// Unit tests for SimbaGPT's freshness labelling (pure functions, no network).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { businessDaysBetween, dailyFreshness, monthlyFreshness, quoteFreshness } from '../lib/copilot/freshness.ts'
+import { businessDaysBetween, dailyFreshness, monthlyFreshness, quoteFreshness } from '../lib/simbagpt/freshness.ts'
 
 const at = (s) => Date.parse(s)
 

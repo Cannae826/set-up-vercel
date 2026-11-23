@@ -35,7 +35,7 @@ export interface Source {
 const MAX_OUTPUT_TOKENS = 700
 const ANSWER_TTL = 15 * 60_000
 
-const INSTRUCTIONS = `You are Simba Copilot, a concise markets analyst for an investment team.
+const INSTRUCTIONS = `You are SimbaGPT, a concise markets analyst for an investment team.
 Use ONLY the numbered sources provided. Cite every fact inline like [N2] or [D4]. If the sources don't cover something, say so; never invent numbers, dates or events.
 Default structure (skip parts that don't apply):
 **What happened** – facts with citations.

@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start",
     "test:delta-one": "node --no-warnings --test tests/delta-one.test.mjs tests/delta-one-3d.test.mjs",
-    "test:copilot": "node --no-warnings --test tests/copilot.test.mjs"
+    "test:simbagpt": "node --no-warnings --test tests/simbagpt.test.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",

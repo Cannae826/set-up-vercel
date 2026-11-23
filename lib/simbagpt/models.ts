@@ -1,5 +1,5 @@
-// The two models Simba Copilot can use, both through Vercel AI Gateway.
-// Override the IDs with COPILOT_GPT_MODEL / COPILOT_CLAUDE_MODEL without code changes.
+// The two models SimbaGPT can use, both through Vercel AI Gateway.
+// Override the IDs with SIMBAGPT_GPT_MODEL / SIMBAGPT_CLAUDE_MODEL without code changes.
 
 import 'server-only'
 import { cached } from './cache'
@@ -17,8 +17,8 @@ const CONSERVATIVE = { input: 5, output: 25 }
 
 export function modelId(key: ModelKey): string {
   return key === 'claude'
-    ? process.env.COPILOT_CLAUDE_MODEL || 'anthropic/claude-haiku-5.5'
-    : process.env.COPILOT_GPT_MODEL || 'openai/gpt-6-luna'
+    ? process.env.SIMBAGPT_CLAUDE_MODEL || 'anthropic/claude-haiku-5.5'
+    : process.env.SIMBAGPT_GPT_MODEL || 'openai/gpt-6-luna'
 }
 
 export const MODEL_LABELS: Record<ModelKey, string> = { gpt: 'GPT', claude: 'Claude' }
