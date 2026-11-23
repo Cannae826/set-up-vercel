@@ -54,7 +54,7 @@ export function SiteHeader() {
             ))}
             <li>
               <a href="/terminal" className="transition-colors hover:text-gold">
-                Terminal sign in
+                Terminal
               </a>
             </li>
             <li>
@@ -94,7 +94,7 @@ export function SiteHeader() {
             ))}
             <li className="mt-2 border-t border-gold/20 pt-3">
               <a href="/terminal" className="block py-3 text-base text-gold transition-colors hover:text-cream">
-                Terminal sign in
+                Terminal
               </a>
             </li>
           </ul>
