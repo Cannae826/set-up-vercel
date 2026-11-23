@@ -33,9 +33,9 @@ export const PRESETS = { base: { name: "Base", v: [0, 18, 0, 60] }, crash: { nam
 
 /* ---------- state (kept for the browser tab, so pages share the scenario and the selection) ---------- */
 const KEY = "simba.d1.state.v1";
-const DEFAULT = { move: 0, vol: 18, haircut: 0, lgd: 60, sel: null, focus: false, cats: [], prod: "all", heatRows: "client", heatMetric: "gross", entities: true, underlyings: true, labels: "auto", auto: true, pnlView: "total", pnlRange: "126", catMode: "gross", sort: ["gross", -1] };
+const DEFAULT = { move: 0, vol: 18, haircut: 0, lgd: 60, sel: null, focus: false, cats: [], prod: "all", heatRows: "client", heatMetric: "gross", entities: true, underlyings: true, labels: "auto", auto: true, pnlView: "total", pnlRange: "126", catMode: "gross", sort: ["gross", -1], geoTab: "map", geoDim: "market", geoMetric: "gross", geoProd: "all", geoSel: null, geoRegion: "global" };
 export const S = (() => { try { return { ...DEFAULT, ...JSON.parse(sessionStorage.getItem(KEY) || "{}") }; } catch { return { ...DEFAULT }; } })();
-export function save() { try { const { move, vol, haircut, lgd, sel, focus, cats, prod, heatRows, heatMetric, entities, underlyings, labels, auto, pnlView, pnlRange, catMode } = S; sessionStorage.setItem(KEY, JSON.stringify({ move, vol, haircut, lgd, sel, focus, cats, prod, heatRows, heatMetric, entities, underlyings, labels, auto, pnlView, pnlRange, catMode })); } catch {} }
+export function save() { try { const { move, vol, haircut, lgd, sel, focus, cats, prod, heatRows, heatMetric, entities, underlyings, labels, auto, pnlView, pnlRange, catMode, geoTab, geoDim, geoMetric, geoProd, geoSel, geoRegion } = S; sessionStorage.setItem(KEY, JSON.stringify({ move, vol, haircut, lgd, sel, focus, cats, prod, heatRows, heatMetric, entities, underlyings, labels, auto, pnlView, pnlRange, catMode, geoTab, geoDim, geoMetric, geoProd, geoSel, geoRegion })); } catch {} }
 
 /* ---------- rows under the current scenario ---------- */
 export let ALL = [], BASE = [];

@@ -170,3 +170,26 @@ test("concentration curve: shares sorted largest first and cumulate to 1", () =>
 test("every underlying in the book belongs to a benchmark group", () => {
   for (const p of loadBook()) assert.ok(BENCHMARK_GROUPS[p.underlying], p.underlying);
 });
+
+/* ---------- Global Exposure Map: geographic data model ---------- */
+import { CLIENT_DOMICILE, COUNTERPARTY_DOMICILE, MARKET_GEO, GEO_PLACES } from "../public/delta-one-3d/sim-data.js";
+const GEO = { client: CLIENT_DOMICILE, counterparty: COUNTERPARTY_DOMICILE, market: MARKET_GEO };
+
+test("geography: every client, counterparty and underlying has a location; multi-country codes have a marker", () => {
+  for (const c of CLIENTS) assert.ok(CLIENT_DOMICILE[c.name], c.name);
+  for (const c of COUNTERPARTIES) assert.ok(COUNTERPARTY_DOMICILE[c.name], c.name);
+  for (const p of loadBook()) assert.ok(MARKET_GEO[p.underlying], p.underlying);
+  for (const code of Object.values(MARKET_GEO)) if (code.startsWith("X-")) assert.ok(GEO_PLACES[code]?.multi, code);
+});
+
+test("geography: each dimension reconciles to its own total and the dimensions stay separate", () => {
+  const rows = loadBook().map(E.positionMetrics), total = rows.reduce((a, r) => a + r.gross, 0);
+  const sum = (dim) => E.geoAggregate(rows, dim, GEO).reduce((a, g) => a + g.gross, 0);
+  close(sum("market"), total); close(sum("counterparty"), total);
+  close(sum("client"), rows.filter((r) => r.client).reduce((a, r) => a + r.gross, 0)); // hedges have no client domicile
+  // a US-domiciled client trading Japanese exposure counts as Japan by market and USA by client domicile
+  const t4 = rows.find((r) => r.id === "T4");
+  assert.equal(E.geoOf(t4, "market", GEO), "JPN"); assert.equal(E.geoOf(t4, "client", GEO), "USA");
+  // multi-country benchmarks are not allocated to countries
+  assert.equal(E.geoOf(rows.find((r) => r.id === "T8"), "market", GEO), "X-GL");
+});

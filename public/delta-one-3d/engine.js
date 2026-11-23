@@ -354,3 +354,30 @@ export function pnlHistory(book, days) {
     return { date: d.date, daily, cum, byProduct };
   });
 }
+
+/* ---------- geography ---------- */
+export const GEO_DIMS = { market: "Underlying market", client: "Client domicile", counterparty: "Counterparty domicile" };
+
+/** Geographic code of a row for one dimension (null when the dimension does not apply, e.g. client domicile of a desk hedge). */
+export function geoOf(row, dim, geo) {
+  if (dim === "market") return geo.market[row.underlying] ?? null;
+  if (dim === "client") return row.client ? geo.client[row.client] ?? null : null;
+  return geo.counterparty[row.counterparty] ?? null;
+}
+
+/**
+ * Aggregate rows by geography for one dimension: gross, net, β-delta, P&L, distinct clients and share of the
+ * dimension's total gross. Multi-region codes ("X-…") stay as their own buckets and are never split into countries.
+ */
+export function geoAggregate(rows, dim, geo) {
+  const map = new Map();
+  for (const r of rows) {
+    const g = geoOf(r, dim, geo);
+    if (!g) continue;
+    if (!map.has(g)) map.set(g, []);
+    map.get(g).push(r);
+  }
+  const out = [...map].map(([code, rs]) => ({ code, ...sumUp(rs), clients: new Set(rs.filter((r) => r.client).map((r) => r.client)).size, ids: rs.map((r) => r.id) }));
+  const tot = out.reduce((a, x) => a + x.gross, 0);
+  return out.map((x) => ({ ...x, share: tot ? x.gross / tot : 0 })).sort((a, b) => b.gross - a.gross);
+}
