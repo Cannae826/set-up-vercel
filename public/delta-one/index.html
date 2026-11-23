@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Simba Delta One Desk</title>
+<script>
+  // Members only, same as the Climate page: the terminal's sign-in sets simba.beta.in for this tab.
+  (function () { var ok = false; try { ok = sessionStorage.getItem("simba.beta.in") === "1"; } catch (e) {} if (!ok) location.replace("/terminal"); })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Same Simba look as the Climate page: forest-green top bar, warm off-white page, white cards. Denser, terminal-style data. */
+:root {
+  --bg: #f6f5f0; --panel: #ffffff; --panel-2: #f3f2ec; --line: #e4e2d9; --line-strong: #d3d0c4;
+  --fg: #1c2620; --muted: #6b6e66; --green: #1f3b2d; --green-ink: #2f6a4c; --accent: #c9832a; --accent-soft: #fbf0dc;
+  --good: #1e8a4f; --bad: #d23c3c; --long: #2f6a4c; --short: #cf5a2e;
+  --c-etf: #2f6a4c; --c-future: #3a7fc1; --c-trs: #c9832a; --c-basket: #7b5ea7;
+  --font-display: "Source Serif 4", Georgia, serif; --font-body: "Inter", -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --t-xs: 11px; --t-sm: 12.5px; --t-base: 13.5px; --t-lg: 16px; --t-xl: 22px; --t-num: 17px;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); }
+body { font-family: var(--font-body); font-size: var(--t-base); line-height: 1.5; -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--green); }
+.num, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+button { font: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.topbar { background: var(--green); color: #f4efdc; }
+.topbar .in, .wrap { max-width: 1440px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.topbar .in { padding-block: 9px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
+.logo { display: grid; gap: 1px; color: inherit; text-decoration: none; }
+.logo b { font-family: var(--font-display); font-weight: 700; font-size: 20px; line-height: 1.1; }
+.logo span { font-size: 10px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: #e0a64b; }
+.topbar .meta { display: flex; align-items: center; gap: 14px; font-size: var(--t-sm); color: #d9dccd; flex-wrap: wrap; }
+.topbar .meta a { color: #e0a64b; font-weight: 600; text-decoration: none; }
+.tag { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; padding: 4px 10px; border-radius: 6px; }
+.tag.amber { background: var(--accent); color: #fff; }
+
+.wrap { padding-block: 16px 40px; display: grid; gap: 14px; }
+header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+header.top h1 { font-weight: 500; font-size: var(--t-xl); line-height: 1.2; margin: 0; letter-spacing: -.01em; }
+header.top h1 em { font-style: normal; color: var(--green-ink); }
+header.top p { margin: 4px 0 0; color: var(--muted); font-size: var(--t-sm); max-width: 760px; }
+.simnote { display: flex; gap: 10px; align-items: flex-start; background: var(--accent-soft); border: 1px solid #efd6ad; border-radius: 10px; padding: 9px 12px; font-size: var(--t-sm); }
+.simnote b { color: #8a5a17; }
+
+.filterbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 30px; font-size: var(--t-sm); color: var(--muted); }
+.chip { display: inline-flex; align-items: center; gap: 6px; background: var(--panel); border: 1px solid var(--accent); color: var(--fg); border-radius: 999px; padding: 2px 4px 2px 10px; font-size: var(--t-sm); }
+.chip button { border: 0; background: var(--accent-soft); color: var(--fg); border-radius: 50%; width: 20px; height: 20px; cursor: pointer; line-height: 1; }
+.linkbtn { border: 0; background: none; color: var(--green-ink); font-weight: 600; cursor: pointer; padding: 2px 4px; font-size: var(--t-sm); }
+
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; display: grid; gap: 2px; min-width: 0; }
+.stat .l { font-size: var(--t-xs); color: var(--muted); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.stat .v { font-family: var(--font-mono); font-size: var(--t-num); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat .s { font-size: var(--t-xs); color: var(--muted); }
+
+.grid { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+.grid.wide-left { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+@media (max-width: 1020px) { .grid, .grid.wide-left { grid-template-columns: minmax(0, 1fr); } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px 14px; display: grid; gap: 10px; min-width: 0; }
+.card > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; }
+.card h2 { font-weight: 600; font-size: var(--t-lg); line-height: 1.25; margin: 0; }
+.card h2 small { font-weight: 600; font-size: var(--t-xs); color: var(--muted); letter-spacing: .12em; text-transform: uppercase; margin-left: 6px; }
+.card .foot { font-size: var(--t-xs); color: var(--muted); }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 2px; background: var(--panel-2); border-radius: 8px; padding: 3px; }
+.seg button { font-size: var(--t-xs); font-weight: 500; padding: 3px 9px; border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--muted); cursor: pointer; }
+.seg button:hover { color: var(--fg); }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--fg); border-color: var(--accent); }
+.chart { position: relative; width: 100%; min-width: 0; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { font-family: var(--font-body); font-size: 11px; fill: var(--muted); }
+.chart text.v { font-family: var(--font-mono); fill: var(--fg); }
+.chart .grid-l { stroke: var(--line); stroke-width: 1; }
+.chart .zero { stroke: var(--line-strong); stroke-width: 1.2; }
+[data-f], [data-tip] { cursor: pointer; }
+.dim { opacity: .28; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--t-xs); color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+
+.donuts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 560px) { .donuts { grid-template-columns: minmax(0, 1fr); } }
+.donut h3 { margin: 0 0 4px; font-size: var(--t-xs); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); text-align: center; }
+.donut svg { max-width: 190px; margin: 0 auto; }
+.donut ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 2px; font-size: var(--t-xs); }
+.donut li { display: flex; justify-content: space-between; gap: 8px; padding: 1px 4px; border-radius: 4px; }
+.donut li:hover { background: var(--panel-2); }
+.donut li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.donut li i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+
+table.heat { width: 100%; border-collapse: separate; border-spacing: 3px; font-size: var(--t-sm); table-layout: fixed; }
+table.heat th { font-size: var(--t-xs); font-weight: 600; color: var(--muted); text-align: left; padding: 2px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+table.heat thead th { text-align: center; }
+table.heat th[data-f]:hover { color: var(--fg); }
+table.heat td { border-radius: 5px; padding: 6px 4px; text-align: center; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.2; border: 1.5px solid transparent; }
+table.heat td small { display: block; font-size: 10px; opacity: .8; }
+table.heat td.empty { background: var(--panel-2); color: var(--line-strong); cursor: default; }
+table.heat td.conc { border-color: var(--accent); }
+table.heat td.tot { background: transparent; color: var(--fg); font-weight: 500; }
+table.heat td.sel { box-shadow: 0 0 0 2px var(--fg) inset; }
+.ramp { display: flex; align-items: center; gap: 8px; font-size: var(--t-xs); color: var(--muted); flex-wrap: wrap; }
+.ramp .bar { width: 120px; height: 8px; border-radius: 4px; }
+
+.tbl-wrap { overflow-x: auto; }
+table.pos { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+table.pos th { text-align: left; font-size: var(--t-xs); font-weight: 600; color: var(--muted); letter-spacing: .04em; padding: 6px 8px; border-bottom: 1px solid var(--line-strong); white-space: nowrap; cursor: pointer; user-select: none; }
+table.pos th.r, table.pos td.r { text-align: right; }
+table.pos td { padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.pos td.r { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+table.pos tbody tr.row { cursor: pointer; }
+table.pos tbody tr.row:hover { background: var(--panel-2); }
+table.pos tr.detail td { background: var(--panel-2); white-space: normal; }
+table.pos tfoot td { font-weight: 600; border-top: 1px solid var(--line-strong); border-bottom: 0; }
+.pdot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+.side-l { color: var(--long); font-weight: 600; } .side-s { color: var(--short); font-weight: 600; }
+.up { color: var(--good); } .down { color: var(--bad); } .muted { color: var(--muted); }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 5px 14px; font-size: var(--t-sm); margin: 0; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; font-family: var(--font-mono); text-align: right; }
+.legs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 18px; font-size: var(--t-sm); }
+.legs div { display: flex; justify-content: space-between; gap: 10px; } .legs span:last-child { font-family: var(--font-mono); }
+.explain { font-size: var(--t-sm); color: var(--muted); margin: 0; }
+input[type=range] { width: 100%; accent-color: var(--green-ink); }
+.shock { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+.shock .row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+
+#tip { position: fixed; z-index: 50; pointer-events: none; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 8px; padding: 9px 11px; font-size: var(--t-sm); min-width: 200px; max-width: 300px; box-shadow: 0 8px 24px rgba(60, 50, 20, .14); display: grid; gap: 2px; }
+#tip b { font-weight: 600; font-size: var(--t-base); margin-bottom: 2px; }
+#tip .r { display: flex; justify-content: space-between; gap: 14px; font-size: var(--t-xs); color: var(--muted); }
+#tip .r span:last-child { font-family: var(--font-mono); color: var(--fg); }
+#tip .hint { font-size: 10.5px; color: var(--muted); margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="in">
+    <a class="logo" href="/terminal" title="Back to the SIMBA terminal"><b>Simba Fund</b><span>Delta One Desk</span></a>
+    <div class="meta"><a href="/terminal">← Back to SIMBA</a><span id="asof">Marked to —</span><span class="tag amber">Simulated data</span></div>
+  </div>
+</div>
+
+<main class="wrap">
+  <header class="top">
+    <div>
+      <h1>Delta One — <em>Exposure · Counterparties · P&amp;L</em></h1>
+      <p>ETFs, equity index futures, total return swaps and equity baskets in one book. Hover any chart for detail; click a product, counterparty, sector or region to drill down.</p>
+    </div>
+  </header>
+
+  <div class="simnote" role="note"><b>Simulated.</b><span>Every position, price, counterparty and P&amp;L figure on this page is made up to demonstrate the dashboard. Counterparty names are fictional (CME Clearing is named only as where the futures clear). Nothing here is a real holding, quote or trading recommendation.</span></div>
+
+  <div class="filterbar" id="filters" aria-live="polite"></div>
+  <section class="kpis" id="kpis" aria-label="Book summary"></section>
+
+  <div class="grid wide-left">
+    <section class="card">
+      <header><h2>Product exposure<small>by product type</small></h2>
+        <div class="seg" role="group" aria-label="Product exposure measure" data-seg="prodMode">
+          <button type="button" data-v="ls">Long / short</button><button type="button" data-v="gross">Gross</button><button type="button" data-v="net">Net</button><button type="button" data-v="beta">β-adj delta</button>
+        </div></header>
+      <div class="chart" id="c-product"></div>
+      <div class="legend" id="l-product"></div>
+    </section>
+    <section class="card">
+      <header><h2>Portfolio composition<small>share of gross</small></h2></header>
+      <div class="donuts" id="c-donuts"></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <header><h2>P&amp;L<small>daily and cumulative</small></h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <div class="seg" role="group" aria-label="P&L breakdown" data-seg="pnlView"><button type="button" data-v="total">Book</button><button type="button" data-v="product">By product</button></div>
+        <div class="seg" role="group" aria-label="P&L period" data-seg="pnlRange"><button type="button" data-v="21">1M</button><button type="button" data-v="63">3M</button><button type="button" data-v="126">6M</button></div>
+      </div></header>
+    <div class="chart" id="c-pnl"></div>
+    <div class="legend" id="l-pnl"></div>
+    <div class="foot">Simulated history of the current book held constant: β × market move + underlying-specific move + tracking noise, plus swap carry (financing and dividends). Unrealised P&amp;L since entry is shown in the summary above.</div>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <header><h2>Counterparty exposure<small>ranked by gross</small></h2></header>
+      <div class="chart" id="c-cp"></div>
+      <div class="legend" id="l-cp"></div>
+    </section>
+    <section class="card">
+      <header><h2>Counterparty network<small>line width = gross exposure</small></h2></header>
+      <div class="chart" id="c-net"></div>
+    </section>
+  </div>
+
+  <div class="grid wide-left">
+    <section class="card">
+      <header><h2>Exposure heatmap<small>counterparty × product</small></h2>
+        <div class="seg" role="group" aria-label="Heatmap measure" data-seg="heat"><button type="button" data-v="gross">Gross</button><button type="button" data-v="net">Net</button></div></header>
+      <div class="chart" id="c-heat"></div>
+      <div class="ramp" id="l-heat"></div>
+    </section>
+    <section class="card" id="c-detail" aria-live="polite"></section>
+  </div>
+
+  <section class="card">
+    <header><h2>Positions<small id="pos-count"></small></h2><span class="foot">Click a row for its breakdown · click a column to sort</span></header>
+    <div class="tbl-wrap" id="c-pos"></div>
+  </section>
+</main>
+<div id="tip" hidden role="tooltip"></div>
+<script type="module" src="/delta-one/app.js"></script>
+</body>
+</html>
