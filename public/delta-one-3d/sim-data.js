@@ -16,6 +16,16 @@ export const MARKS = {
   "MSCI EM": 1098, "MSCI World": 3780, "NVIDIA": 176.4,
 };
 
+/** Benchmark groups used to summarise underlyings on the Overview and Products pages. */
+export const BENCHMARK_GROUPS = {
+  "S&P 500": "US broad market", "Russell 2000": "US broad market",
+  "Nasdaq 100": "US technology", "NVIDIA": "US technology", "US Semiconductors": "US technology",
+  "US Financials": "US sectors", "US Energy": "US sectors", "US Healthcare": "US sectors",
+  "Euro Stoxx 50": "Europe", "MSCI Europe": "Europe",
+  "Nikkei 225": "Japan", "MSCI Japan": "Japan",
+  "MSCI EM": "Emerging markets", "MSCI World": "Global",
+};
+
 /** @type {import("./engine.js").Client[]} */
 export const CLIENTS = [
   { name: "Northbridge Capital", category: "Hedge Funds" },

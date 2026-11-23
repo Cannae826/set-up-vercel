@@ -48,12 +48,24 @@ export class View3D {
     this.reduceMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (this.reduceMotion) this.auto = false;
     this._bind(); this._resize();
-    new ResizeObserver(() => this._resize()).observe(canvas.parentElement || canvas);
-    const loop = (t) => { this._frame(t); requestAnimationFrame(loop); };
-    requestAnimationFrame(loop);
+    this._ro = new ResizeObserver(() => this._resize()); this._ro.observe(canvas.parentElement || canvas);
+    this.alive = true;
+    const loop = (t) => { if (!this.alive) return; this._frame(t); this._raf = requestAnimationFrame(loop); };
+    this._raf = requestAnimationFrame(loop);
   }
 
   /* ---------- public API ---------- */
+  /** Stop drawing and listening (call when the page that owns the canvas is replaced). */
+  destroy() { this.alive = false; cancelAnimationFrame(this._raf); this._ro?.disconnect(); }
+  /** Point the camera at the bounding sphere of some world points. */
+  fitTo(points, pad = 1.35) {
+    if (!points.length) return;
+    const c = [0, 1, 2].map((i) => points.reduce((a, p) => a + p[i], 0) / points.length);
+    const r = Math.max(8, ...points.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2])));
+    const aspect = Math.min(1, this.W / Math.max(1, this.H));
+    this.setCamera({ target: c, dist: Math.max(30, Math.min(420, (r * pad) / Math.tan(this.cam.fov / 2) / aspect)) });
+    this._pause();
+  }
   setScene({ nodes = [], bars = [], edges = [], floor = { lines: [], texts: [] } }, animate = true) {
     const next = new Map();
     for (const n of nodes) next.set(n.id, this._merge(n, "node", animate));
@@ -186,7 +198,9 @@ export class View3D {
       else if (it.shape === "box") this._drawBox(B, it, [it.s.x, it.s.y, it.s.z], [it.s.r, it.s.r, it.s.r], a, isSel || isHov);
       else if (it.shape === "octa") this._drawOcta(B, it, c, a, isSel || isHov);
       else this._drawSphere(it, c, a, isSel || isHov);
-      if (it.label && (it.labelAlways || isSel || isHov) && a > 0.5) {
+      const R = it.kind === "node" ? it.s.r * c.k : 0;
+      const showLabel = it.labelAlways || isSel || isHov || (this.hl && this.hl.has(it.id) && it.labelOnFocus !== false) || (it.labelMinPx && R >= it.labelMinPx);
+      if (it.label && showLabel && a > 0.5) {
         const top = it.kind === "bar" ? this._proj(B, [it.s.x, it.s.h, it.s.z]) : c;
         if (top) labels.push({ it, x: top.x, y: top.y - (it.kind === "bar" ? 6 : it.s.r * c.k + 6), pri: isSel || isHov ? 3 : it.labelPriority || 1, k: c.k / kRef, strong: isSel || isHov });
       }
