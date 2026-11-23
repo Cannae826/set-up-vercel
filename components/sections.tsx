@@ -38,20 +38,6 @@ function PayoffArt() {
     </svg>
   )
 }
-function StressArt() {
-  const bars = [4, 7, 12, 20, 31, 42, 48, 44, 34, 23, 14, 8, 5, 3]
-  return (
-    <svg viewBox="0 0 320 200" className="h-auto w-full" role="img" aria-label="Illustrative loss distribution with a stress tail">
-      <line x1="20" x2="300" y1="170" y2="170" stroke="#bbc8bc" strokeOpacity="0.25" />
-      {bars.map((h, i) => (
-        <rect key={i} x={24 + i * 19.5} y={170 - h * 2.8} width="13" height={h * 2.8} fill={i < 3 ? '#d49a36' : '#bbc8bc'} fillOpacity={i < 3 ? 0.9 : 0.28} />
-      ))}
-      <line x1="80" x2="80" y1="40" y2="170" stroke="#d49a36" strokeDasharray="3 4" />
-      <text x="86" y="50" fill="#d49a36" fontSize="10" letterSpacing="2">STRESS</text>
-      <text x="20" y="192" fill="#bbc8bc" fillOpacity="0.6" fontSize="10" letterSpacing="2">P&amp;L DISTRIBUTION</text>
-    </svg>
-  )
-}
 
 /* ---------- 01 About ---------- */
 export function About() {
@@ -60,13 +46,13 @@ export function About() {
       <Reveal className="mx-auto grid max-w-6xl gap-12 px-6 md:grid-cols-2 md:gap-20">
         <div className="flex flex-col gap-8">
           <Label n="01">About Simba Fund</Label>
-          <h2 className="text-balance font-serif text-4xl leading-[1.1] md:text-5xl">A Global Perspective on Markets and Risk.</h2>
+          <h2 className="text-balance font-serif text-4xl leading-[1.1] md:text-5xl">A Global Perspective on Markets.</h2>
         </div>
         <div className="flex flex-col gap-6 text-lg leading-relaxed text-sage md:pt-14">
           <Rule />
           <p>
             Simba Fund is a research-driven investment simulation platform focused on understanding global macroeconomic
-            developments, exploring derivatives strategies, and evaluating portfolio risk.
+            developments, exploring derivatives strategies, and evaluating portfolios.
           </p>
           <p>
             Our work combines macroeconomic research, market analysis, and quantitative tools to examine how changes in monetary
@@ -91,11 +77,6 @@ const pillars: Pillar[] = [
     body: 'We explore how derivatives and market instruments can express investment views, manage exposures, and evaluate relative value.',
     topics: ['Equity index futures', 'ETFs', 'Total return swaps', 'Equity baskets', 'Interest rate derivatives', 'Relative-value strategies', 'Hedging structures'],
   },
-  {
-    n: 'III', title: 'Risk Management', Art: StressArt,
-    body: 'Risk evaluation is integrated into our research process, from understanding market exposures to testing portfolio resilience under changing conditions.',
-    topics: ['Market risk', 'Portfolio concentration', 'Stress testing', 'Scenario analysis', 'Liquidity considerations', 'Counterparty exposure', 'Sensitivity analysis'],
-  },
 ]
 export function Approach() {
   return (
@@ -103,7 +84,7 @@ export function Approach() {
       <div className="mx-auto max-w-6xl px-6">
         <Reveal className="flex max-w-3xl flex-col gap-8">
           <Label n="02">Investment Approach</Label>
-          <h2 className="text-balance font-serif text-4xl leading-[1.1] md:text-5xl">Research-Led. Risk-Aware. Market-Focused.</h2>
+          <h2 className="text-balance font-serif text-4xl leading-[1.1] md:text-5xl">Research-Led. Disciplined. Market-Focused.</h2>
         </Reveal>
         <div className="mt-20 flex flex-col gap-24 md:gap-32">
           {pillars.map((p, i) => (
@@ -137,7 +118,7 @@ const areas: Area[] = [
     title: 'Equity Derivatives & Delta One', topics: ['Equity index futures', 'ETFs', 'Equity baskets', 'Total return swaps', 'Index exposure', 'Hedging and financing']
   },
   { title: 'Digital Assets', topics: ['Crypto market structure', 'Spot and derivatives', 'Basis analysis', 'Market liquidity', 'Simulated strategies'] },
-  { title: 'Climate & Energy Markets', topics: ['Energy transition', 'Climate risk', 'Commodities', 'Carbon markets', 'Scenario analysis'] },
+  { title: 'Climate & Energy Markets', topics: ['Energy transition', 'Climate scenarios', 'Commodities', 'Carbon markets', 'Scenario analysis'] },
 ]
 export function Strategies() {
   return (
@@ -167,9 +148,9 @@ export function Strategies() {
 const capabilities = [
   { title: 'Market monitoring', body: 'Cross-asset dashboards that follow rates, currencies, equities, commodities and macro releases in one view.' },
   { title: 'Portfolio simulation', body: 'Paper portfolios and trade ideas tracked against benchmarks, with returns, volatility and drawdowns.' },
-  { title: 'Exposure & risk analytics', body: 'Product, counterparty and concentration views for Delta One structures, with stress tests and scenario analysis.' },
-  { title: 'Scenario analysis', body: 'Market shocks, volatility and collateral assumptions applied consistently across positions and risk measures.' },
-  { title: 'Climate & energy research', body: 'Climate-risk mapping and energy-transition analysis linked to market exposures.' },
+  { title: 'Exposure analytics', body: 'Product, counterparty and concentration views for Delta One structures, with scenario analysis.' },
+  { title: 'Scenario analysis', body: 'Market shocks, volatility and collateral assumptions applied consistently across positions and portfolio measures.' },
+  { title: 'Climate & energy research', body: 'Climate mapping and energy-transition analysis linked to market exposures.' },
   { title: 'AI-assisted research', body: 'Source-backed market summaries and macro research assistance. In development.' },
 ]
 export function Technology() {
@@ -185,7 +166,7 @@ export function Technology() {
             <Rule />
             <p className="text-lg leading-relaxed text-sage">
               Our research is supported by an internal research and simulation environment, built to connect macro analysis,
-              derivatives structuring and risk measurement in one place. It is used for research and education, not for live
+              derivatives structuring and portfolio analysis in one place. It is used for research and education, not for live
               trading.
             </p>
           </div>
@@ -208,7 +189,7 @@ export function Technology() {
 const principles = [
   { title: 'Intellectual Curiosity', body: 'Asking why markets move, not only how much, and following the evidence across asset classes.' },
   { title: 'Analytical Discipline', body: 'Clear assumptions, transparent methods and conclusions that can be tested and challenged.' },
-  { title: 'Risk Awareness', body: 'Treating uncertainty as part of every view, and asking what happens when we are wrong.' },
+  { title: 'Long-Term Perspective', body: 'Patient, evidence-based conviction that looks past short-term noise.' },
 ]
 export function Philosophy() {
   return (
@@ -221,7 +202,7 @@ export function Philosophy() {
           </div>
           <p className="text-lg leading-relaxed text-sage md:pt-14">
             We believe that understanding financial markets requires intellectual curiosity, rigorous analysis, and an appreciation
-            for uncertainty. Our approach emphasizes evidence, thoughtful debate, and disciplined risk evaluation.
+            for uncertainty. Our approach emphasizes evidence, thoughtful debate, and disciplined evaluation.
           </p>
         </Reveal>
         <div className="mt-16 grid gap-10 border-t border-gold/25 pt-12 md:grid-cols-3">
@@ -259,7 +240,7 @@ export function NewYork() {
             Focused on Global Markets.
           </h2>
           <p className="max-w-xl text-lg leading-relaxed text-sage">
-            From macroeconomic research to derivatives and risk analysis, Simba Fund explores the forces shaping financial markets
+            From macroeconomic research to derivatives and portfolio analysis, Simba Fund explores the forces shaping financial markets
             around the world.
           </p>
           <p className="text-xs uppercase tracking-[0.3em] text-gold/80">New York · Global Markets</p>
@@ -296,7 +277,7 @@ export function SiteFooter() {
         <div className="flex flex-col justify-between gap-8 md:flex-row">
           <div className="flex flex-col gap-2">
             <span className="font-serif text-xl tracking-[0.18em]">SIMBA FUND</span>
-            <span className="text-sm text-sage">Global Macro · Derivatives · Risk Research</span>
+            <span className="text-sm text-sage">Global Macro · Derivatives · Research</span>
           </div>
           <nav aria-label="Footer">
             <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-cream/80">

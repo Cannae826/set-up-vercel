@@ -7,9 +7,9 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 const fraunces = Fraunces({ subsets: ['latin'], variable: '--font-fraunces' })
 
 export const metadata: Metadata = {
-  title: 'Simba Fund — Global Macro, Derivatives & Risk Research',
+  title: 'Simba Fund — Global Macro & Derivatives Research',
   description:
-    'Simba Fund explores global macroeconomic trends, derivatives strategies and portfolio risk through research, technology and market simulation.',
+    'Simba Fund explores global macroeconomic trends and derivatives strategies through research, technology and market simulation.',
   generator: 'v0.app',
   icons: {
     icon: [

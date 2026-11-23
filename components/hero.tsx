@@ -17,13 +17,11 @@ export function Hero() {
       <div className="relative z-10 mx-auto w-full max-w-6xl px-6 pb-20 pt-40">
         <p className="hero-fade mb-6 text-sm font-medium uppercase tracking-[0.2em] text-accent">Global macro &amp; derivatives</p>
         <h1 className="hero-fade max-w-3xl text-balance font-serif text-5xl leading-[1.05] text-primary-foreground md:text-7xl">
-          Understanding Markets.
-          <br />
-          Structuring Risk.
+          Patient capital for founders with courage.
         </h1>
         <p className="hero-fade-2 mt-6 max-w-xl text-pretty text-lg leading-relaxed text-primary-foreground/80">
-          Exploring global macroeconomic trends, derivatives strategies, and portfolio risk through research, technology, and
-          market simulation.
+          Exploring global macroeconomic trends and derivatives strategies through research, technology, and market
+          simulation.
         </p>
         <div className="hero-fade-3 mt-10 flex flex-wrap gap-4">
           <a
