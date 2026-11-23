@@ -9,7 +9,8 @@
     "start": "next start",
     "test:delta-one": "node --no-warnings --test tests/delta-one.test.mjs tests/delta-one-3d.test.mjs",
     "test:global-macro": "node --no-warnings --test tests/global-macro.test.mjs",
-    "test:simbagpt": "node --no-warnings --test tests/simbagpt.test.mjs"
+    "test:simbagpt": "node --no-warnings --test tests/simbagpt.test.mjs",
+    "test:space": "node --no-warnings --test tests/space.test.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",
