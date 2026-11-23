@@ -1,16 +1,17 @@
 // @ts-check
 /* Overview: client types → products → benchmark groups as a layered 3D flow, plus the major exposure categories. */
 import {
-  $, ALL, AMBER, BAD, CAT_COL, CAT_SHORT, CLIENTS, E, GROUPS, GROUP_COL, PCOL, PSHORT, S, cls, esc, makeView, minibars, money, pct, show, stageHtml, stress, tipHtml,
+  $, ALL, VIEWS, AMBER, BAD, CAT_COL, CAT_SHORT, CLIENTS, E, GROUPS, GROUP_COL, PCOL, PSHORT, S, cls, esc, makeView, minibars, money, pct, save, show, stageHtml, stress, tipHtml,
 } from "/delta-one-3d/common.js";
 import { productChart, productLegend } from "/delta-one-3d/charts.js";
+import { GEO, geoRows, mountMap, resizeMap, updateMap } from "/delta-one-3d/page-map.js";
 
 let view = null;
 const COLX = { category: -54, product: 0, group: 54 };
 const GAP = { category: 9.5, product: 15, group: 11 };
 
-function flowScene() {
-  const G = E.layerGraph(ALL, ["category", "product", "group"]);
+function flowScene(src = ALL) {
+  const G = E.layerGraph(src, ["category", "product", "group"]);
   // hedges have no client type: they start at the product
   const order = { category: E.CATEGORIES, product: E.PRODUCTS, group: GROUPS };
   const pos = {};
@@ -22,7 +23,7 @@ function flowScene() {
     });
   }
   const max = (t) => Math.max(1, ...G.nodes.filter((n) => n.type === t).map((n) => n.gross));
-  const total = ALL.reduce((a, r) => a + r.gross, 0);
+  const total = src.reduce((a, r) => a + r.gross, 0) || 1;
   const nodes = G.nodes.map((n) => {
     const r = 1.8 + 3.6 * Math.sqrt(n.gross / max(n.type));
     const pairs = [["Gross", money(n.gross)], ["Share of book", pct(n.gross / total)], ["Net", money(n.net, { sign: true }), cls(n.net)], ["β-adj delta", money(n.betaDelta, { sign: true })], ["Unrealised P&L", money(n.pnl, { sign: true }), cls(n.pnl)]];
@@ -47,7 +48,7 @@ function flowScene() {
 }
 
 function cards() {
-  const rs = ALL, cb = E.clientBreakdown(rs, CLIENTS), st = stress(rs);
+  const rs = networkRows(), cb = E.clientBreakdown(rs, CLIENTS), st = stress(rs);
   const top = st.filter((c) => c.exposure > 0).sort((a, b) => b.exposure - a.exposure).slice(0, 5);
   $("#ov-cat").innerHTML = minibars(cb.byCategory.map((c) => ({ k: c.key, v: c.gross, c: CAT_COL[c.key], dot: CAT_COL[c.key], sel: ["category", c.key] })));
   productChart($("#ov-prod"), rs); $("#ov-prod-l").innerHTML = productLegend();
@@ -60,10 +61,12 @@ function cards() {
     <p class="explain">Clients take large one-way positions; the desk offsets them with futures, baskets and ETFs, so the book's net market risk stays small.</p>`;
 }
 
-export default {
-  accepts: ["category", "product", "group"],
-  mount(root) {
-    root.innerHTML = stageHtml("ov", "Business network<small>client types → products → benchmarks</small>") + `
+/* ---------- tabs: Global Map (default) · Relationship Network · Risk Breakdown ---------- */
+const TABS = { map: "Global Map", network: "Relationship Network", risk: "Risk Breakdown" };
+const geoName = (code) => (code ? (document.querySelector(`[data-code="${code}"]`) ? code : code) : "");
+function networkRows() { return geoRows() || ALL; }
+function networkHtml() {
+  return stageHtml("ov", "Business network<small>client types → products → benchmarks</small>") + `
       <div class="grid3">
         <section class="card"><header><h2>Client types<small>gross</small></h2></header><div id="ov-cat"></div></section>
         <section class="card"><header><h2>Products<small>long / short</small></h2></header><div class="chart" id="ov-prod"></div><div class="legend" id="ov-prod-l"></div></section>
@@ -72,15 +75,62 @@ export default {
         <section class="card"><header><h2>Credit exposure<small>stressed</small></h2><button type="button" class="tbtn" data-go="risk">Risk →</button></header><div id="ov-credit"></div></section>
         <section class="card"><header><h2>Client flow vs hedges</h2></header><div id="ov-hedge"></div></section>
       </div>`;
-    view = makeView("ov");
-    view.v.setAuto(false);
-    const fit = Math.max(1, 1.5 / Math.max(0.3, view.v.W / view.v.H));
-    view.v.setHome({ yaw: 0.22, pitch: 0.1, dist: 118 * fit, target: [0, 2, 0] }); view.v.resetView();
-    $("#ov-tools").innerHTML = `<span class="crumb">Hedges have no client type, so they start at the product.</span>`;
-    $("#ov-legend").innerHTML = `${E.CATEGORIES.map((c) => `<span><i style="background:${CAT_COL[c]}"></i>${esc(CAT_SHORT[c])}</span>`).join("")}<span style="width:100%"></span>${E.PRODUCTS.map((p) => `<span><i class="sq" style="background:${PCOL[p]}"></i>${esc(E.PRODUCT_LABEL[p])}</span>`).join("")}<span><i style="background:${GROUP_COL}"></i>Benchmark group</span><span>Size = gross within each column · line width = gross on that flow</span>`;
-    show(view, flowScene(), true); cards();
+}
+function mountNetwork(el) {
+  el.innerHTML = networkHtml();
+  view = makeView("ov");
+  view.v.setAuto(false);
+  const fit = Math.max(1, 1.5 / Math.max(0.3, view.v.W / view.v.H));
+  view.v.setHome({ yaw: 0.22, pitch: 0.1, dist: 118 * fit, target: [0, 2, 0] }); view.v.resetView();
+  $("#ov-legend").innerHTML = `${E.CATEGORIES.map((c) => `<span><i style="background:${CAT_COL[c]}"></i>${esc(CAT_SHORT[c])}</span>`).join("")}<span style="width:100%"></span>${E.PRODUCTS.map((p) => `<span><i class="sq" style="background:${PCOL[p]}"></i>${esc(E.PRODUCT_LABEL[p])}</span>`).join("")}<span><i style="background:${GROUP_COL}"></i>Benchmark group</span><span>Size = gross within each column · line width = gross on that flow</span>`;
+  drawNetwork();
+}
+function drawNetwork() {
+  if (!view) return;
+  const rs = networkRows();
+  $("#ov-tools").innerHTML = S.geoSel ? `<span class="crumb warn">Filtered by map selection: ${esc(S.geoSel)} (${esc(E.GEO_DIMS[S.geoDim].toLowerCase())}) · ${rs.length} positions</span> <button type="button" class="tbtn" data-geoclear2>Clear</button>` : `<span class="crumb">Hedges have no client type, so they start at the product.</span>`;
+  show(view, flowScene(rs), true); cards();
+}
+function riskHtml() {
+  const dims = Object.keys(E.GEO_DIMS), rs = ALL;
+  return dims.map((d) => {
+    const agg = E.geoAggregate(rs, d, GEO), st = stress(rs);
+    const credit = (code) => st.filter((c) => c.info.kind === "Bilateral" && GEO.counterparty[c.key] === code).reduce((a, c) => a + c.exposure, 0);
+    const rows = agg.map((a) => {
+      const sub = rs.filter((r) => a.ids.includes(r.id));
+      return `<tr data-geopick="${a.code}" data-geopickdim="${d}" style="cursor:pointer"><td>${esc(a.code)}</td><td class="r">${esc(money(a.gross))}</td><td class="r ${cls(a.net)}">${esc(money(a.net, { sign: true }))}</td><td class="r">${esc(money(a.betaDelta, { sign: true }))}</td><td class="r">${esc(money(E.betaVaR(sub, S.vol / 100)))}</td><td class="r ${cls(a.pnl)}">${esc(money(a.pnl, { sign: true }))}</td><td class="r">${pct(a.share)}</td><td class="r">${a.clients}</td>${d === "counterparty" ? `<td class="r ${credit(a.code) > 0 ? "down" : ""}">${esc(money(credit(a.code)))}</td>` : ""}</tr>`;
+    }).join("");
+    return `<section class="card"><header><h2>${esc(E.GEO_DIMS[d])}<small>simulated · click a row to open it on the map</small></h2></header><div class="tbl-wrap"><table class="dt"><thead><tr><th>Geography</th><th class="r">Gross</th><th class="r">Net</th><th class="r">β-adj delta</th><th class="r">1-day VaR 99% (β)</th><th class="r">P&amp;L</th><th class="r">Share</th><th class="r">Clients</th>${d === "counterparty" ? `<th class="r">Stressed credit exp.</th>` : ""}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
+  }).join("") + `<p class="explain">Codes are ISO country codes; X-EZ Eurozone, X-EU Europe, X-EM emerging markets and X-GL global are multi-country benchmarks and are not split into countries. Geography is a simulation assumption. VaR uses the same β-only formula as the rest of the dashboard at the current scenario volatility.</p>`;
+}
+let tabRoot = null;
+function showTab(key) {
+  S.geoTab = key; save();
+  document.querySelectorAll("#ov-tabs button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tab === key)));
+  for (const { v } of [...VIEWS.values()]) v.destroy(); VIEWS.clear(); view = null;
+  const el = $("#ov-body");
+  if (key === "map") mountMap(el);
+  else if (key === "network") mountNetwork(el);
+  else el.innerHTML = riskHtml();
+}
+
+export default {
+  accepts: ["category", "product", "group"],
+  mount(root) {
+    tabRoot = root;
+    root.innerHTML = `<div class="seg big" role="tablist" aria-label="Overview views" id="ov-tabs">${Object.entries(TABS).map(([k, l]) => `<button type="button" role="tab" data-tab="${k}">${esc(l)}</button>`).join("")}</div><div id="ov-body" class="page"></div>`;
+    root.addEventListener("click", (e) => {
+      const t = /** @type {HTMLElement} */ (e.target);
+      const b = t.closest("[data-tab]"); if (b) { showTab(b.dataset.tab); return; }
+      const gt = t.closest("[data-geotab]"); if (gt) { showTab(gt.getAttribute("data-geotab")); return; }
+      if (t.closest("[data-geoclear2]")) { S.geoSel = null; save(); drawNetwork(); return; }
+      const gp = t.closest("[data-geopick]"); if (gp) { S.geoSel = gp.getAttribute("data-geopick"); S.geoDim = gp.getAttribute("data-geopickdim"); if (S.geoDim !== "counterparty" && S.geoMetric === "credit") S.geoMetric = "gross"; save(); showTab("map"); }
+    });
+    addEventListener("resize", onResize);
+    showTab(S.geoTab || "map");
   },
-  update() { show(view, flowScene(), true); cards(); },
-  destroy() { view = null; },
+  update() { if (S.geoTab === "map") updateMap(); else if (S.geoTab === "network") drawNetwork(); else $("#ov-body").innerHTML = riskHtml(); },
+  destroy() { view = null; removeEventListener("resize", onResize); tabRoot = null; },
 };
-void S;
+function onResize() { if (S.geoTab === "map") resizeMap(); }
+void S; void geoName; void tabRoot;

@@ -242,3 +242,15 @@ td.cur, th.cur { background: rgba(255,160,40,.06); }
   .wrap { padding-bottom: 70px; }
 }
 @media (prefers-reduced-motion: reduce) { aside.panel { transition: none; } }
+
+/* ---------- Global Exposure Map ---------- */
+.mapbar { display: flex; flex-wrap: wrap; gap: 8px; }
+.mapwrap { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 12px; align-items: start; }
+@media (max-width: 1250px) { .mapwrap { grid-template-columns: minmax(0, 1fr); } }
+.mapcard { padding: 0; gap: 0; overflow: hidden; }
+.maptools { padding: 8px 10px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.mapstage { position: relative; background: #0b1118; }
+.mapstage .zoom { position: absolute; right: 10px; bottom: 10px; display: grid; gap: 4px; }
+.mapstage .zoom button { width: 30px; height: 30px; border-radius: 4px; border: 1px solid var(--line-strong); background: rgba(17,28,36,.9); color: var(--fg); cursor: pointer; font-size: 16px; line-height: 1; }
+.geopanel .minibars .mb[data-geodim] { grid-template-columns: minmax(0,1fr) auto; }
+.seg button[disabled] { opacity: .35; cursor: not-allowed; }

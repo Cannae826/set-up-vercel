@@ -168,3 +168,45 @@ export function simulatedReturns(book, n = 126, seed = 20261120) {
     return { date, mkt, idio: Object.fromEntries(book.map((p) => [p.id, u[p.underlying] + (RESIDUAL_VOL[p.product] ?? 0.001) * gauss()])) };
   });
 }
+
+/* ---------- geography (SIMULATION ASSUMPTIONS for the Global Map) ----------
+ * Four separate dimensions, never mixed:
+ *  1. client domicile        — where the (fictional) client group is based
+ *  2. counterparty domicile  — where the legal entity the desk faces is incorporated / based
+ *  3. underlying market      — the market the position's underlying represents
+ *  4. benchmark geography    — single-country benchmarks map to that country; multi-country
+ *     benchmarks (Euro Stoxx 50, MSCI Europe, MSCI EM, MSCI World) map to a multi-region bucket and
+ *     are NOT allocated to individual countries (no constituent weights in this simulation).
+ * Codes are ISO 3166-1 alpha-3, or a multi-region code starting with "X-".
+ */
+export const CLIENT_DOMICILE = {
+  "Northbridge Capital": "USA", "Orion Global Macro": "GBR", "Vantage Ridge Partners": "USA",
+  "Harbor Point Pension": "CAN", "Lakeshore Teachers' Retirement": "USA", "Meridian Asset Mgmt": "USA",
+  "Crestline Investors": "SGP", "Coral Bay Investment Authority": "ARE", "Granite Mutual Insurance": "DEU",
+  "Westmark Bank": "GBR", "Summit Index ETF Trust": "IRL", "Pinewood Funds": "LUX",
+  "Halvorsen Family Office": "NOR", "Linden Family Office": "CHE", "Riverside University Endowment": "USA",
+  "Ashford Foundation": "GBR",
+};
+export const COUNTERPARTY_DOMICILE = {
+  "Northbridge Master Fund Ltd": "CYM", "Northbridge Offshore SPV Ltd": "CYM", "Orion Global Macro Fund LP": "USA",
+  "Vantage Ridge Equity Fund Ltd": "CYM", "Harbor Point Pension Trust": "CAN", "LTRS Master Trust": "USA",
+  "Meridian Global Equity Fund": "USA", "Crestline Investors LLC": "SGP", "CBIA Equities Holding Ltd": "ARE",
+  "Granite Mutual General Account": "DEU", "Westmark Bank plc": "GBR", "Summit S&P 500 Synthetic ETF": "IRL",
+  "Pinewood Multi-Asset Fund": "LUX", "Halvorsen Holdings LLC": "NOR", "Linden Family Office LLC": "CHE",
+  "Riverside University Endowment": "USA", "Ashford Foundation": "GBR", "CME Clearing": "USA",
+  "Calder Securities": "USA", "Kestrel Markets": "USA",
+};
+export const MARKET_GEO = {
+  "S&P 500": "USA", "Russell 2000": "USA", "Nasdaq 100": "USA", "NVIDIA": "USA", "US Semiconductors": "USA",
+  "US Financials": "USA", "US Energy": "USA", "US Healthcare": "USA", "Nikkei 225": "JPN", "MSCI Japan": "JPN",
+  "Euro Stoxx 50": "X-EZ", "MSCI Europe": "X-EU", "MSCI EM": "X-EM", "MSCI World": "X-GL",
+};
+/** Places that need a marker: multi-region buckets and jurisdictions too small for the country map. [lon, lat] */
+export const GEO_PLACES = {
+  "X-EZ": { name: "Eurozone (multi-country benchmark)", region: "Europe", at: [9, 49], multi: true },
+  "X-EU": { name: "Europe (multi-country benchmark)", region: "Europe", at: [16, 57], multi: true },
+  "X-EM": { name: "Emerging markets (multi-region benchmark)", region: "Multi-region", at: [80, 8], multi: true },
+  "X-GL": { name: "Global (multi-region benchmark)", region: "Multi-region", at: [-30, -38], multi: true },
+  CYM: { name: "Cayman Islands", region: "Latin America & Caribbean", at: [-81.2, 19.3] },
+  SGP: { name: "Singapore", region: "Asia Pacific", at: [103.8, 1.35] },
+};
