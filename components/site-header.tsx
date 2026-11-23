@@ -58,11 +58,6 @@ export function SiteHeader() {
               </a>
             </li>
             <li>
-              <a href="/global-macro" className="transition-colors hover:text-gold">
-                Global Macro
-              </a>
-            </li>
-            <li>
               <a href="/simbagpt" className="transition-colors hover:text-gold">
                 SimbaGPT
               </a>
@@ -105,9 +100,6 @@ export function SiteHeader() {
             <li className="mt-2 border-t border-gold/20 pt-3">
               <a href="/terminal" className="block py-3 text-base text-gold transition-colors hover:text-cream">
                 Terminal
-              </a>
-              <a href="/global-macro" className="block py-3 text-base text-gold transition-colors hover:text-cream">
-                Global Macro
               </a>
             </li>
             <li>

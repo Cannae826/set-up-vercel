@@ -117,3 +117,22 @@ test("dispatcher: whitelists, pagination, aggregate filtering, failures not cach
   assert.equal(f1.status, 200); assert.ok(f1.body.errors.DGS10); assert.deepEqual(f1.body.series, {});
   const n = calls.length; await SRC.handle("fred", q("ids=DGS10"), fake); assert.equal(calls.length, n + 1, "failed series is retried, not cached");
 });
+
+test("Terminal routes and isolation from Delta One", async () => {
+  const cfg = readFileSync(new URL("../next.config.mjs", import.meta.url), "utf8");
+  assert.match(cfg, /\/terminal\/:page\(global-macro\|live-earth\|countries\|compare\|g10-rates\|macro-trends\)/);
+  assert.match(cfg, /source: '\/terminal', destination: '\/terminal\/index.html'/, "existing Terminal page preserved");
+  const term = readFileSync(new URL("../public/terminal/index.html", import.meta.url), "utf8");
+  for (const r of ["global-macro", "live-earth", "countries", "compare", "g10-rates", "macro-trends"]) assert.ok(term.includes(`href="/terminal/${r}"`), r);
+  const { readdirSync } = await import("node:fs");
+  for (const f of readdirSync(new URL("../public/global-macro/", import.meta.url))) if (f.endsWith(".js")) assert.ok(!/delta-one/.test(readFileSync(new URL(`../public/global-macro/${f}`, import.meta.url), "utf8")), `${f} must not import Delta One`);
+  const c = await SRC.handle("cesium-config", new URLSearchParams(""));
+  assert.deepEqual(c.body, { ionToken: process.env.CESIUM_ION_TOKEN || null });
+});
+
+test("Global Macro pages are members-only and not linked from the public homepage", () => {
+  const html = readFileSync(new URL("../public/global-macro/index.html", import.meta.url), "utf8");
+  assert.match(html, /sessionStorage\.getItem\("simba\.beta\.in"\) === "1"[^\n]*location\.replace\("\/terminal"\)/);
+  assert.match(html, /noindex/);
+  for (const f of ["../components/site-header.tsx", "../components/sections.tsx", "../app/page.tsx"]) assert.ok(!/global-macro|live-earth|g10-rates/.test(readFileSync(new URL(f, import.meta.url), "utf8")), f);
+});
