@@ -9,16 +9,20 @@ import { $, CENTER, CTRY, FEATURES, S, countryMeta, esc, fmt, loadRegistry, name
 import { mountCompare } from "/global-macro/compare.js";
 import { mountRates } from "/global-macro/rates.js";
 import { mountTrends } from "/global-macro/trends.js";
+import { destroyLive, mountLive } from "/global-macro/live.js";
 
-const PAGES = { earth: "Global Earth", country: "Country Intelligence", compare: "Compare Economies", rates: "G10 Rates & FX", trends: "Macro Trends" };
+const PAGES = { earth: "Global Macro Earth", live: "3D Live Earth", country: "Country Intelligence", compare: "Compare Economies", rates: "G10 Rates & FX", trends: "Macro Trends" };
+/** Terminal sub-routes (served by next.config rewrites to this page). */
+export const SLUG = { earth: "global-macro", live: "live-earth", country: "countries", compare: "compare", rates: "g10-rates", trends: "macro-trends" };
 const view = $("#view");
-const pageFromPath = () => { const p = location.pathname.split("/")[2]; return PAGES[p] ? p : "earth"; };
+const pageFromPath = () => { const p = location.pathname.split("/")[2]; return Object.keys(SLUG).find((k) => SLUG[k] === p) || "earth"; };
 export function go(page, push = true) {
-  if (push) history.pushState({}, "", page === "earth" ? "/global-macro" : `/global-macro/${page}`);
+  if (push) history.pushState({}, "", `/terminal/${SLUG[page]}`);
+  destroyLive();
   document.querySelectorAll("#gm-tabs a").forEach((a) => a.setAttribute("aria-current", String(a.getAttribute("data-page") === page)));
-  document.title = `${PAGES[page]} · Simba Fund Global Macro`;
+  document.title = `${PAGES[page]} · Simba Fund Terminal`;
   globe = null; view.innerHTML = `<p class="loading">Loading…</p>`;
-  loadRegistry().catch(() => {}).then(() => ({ earth: mountEarth, country: mountCountry, compare: mountCompare, rates: mountRates, trends: mountTrends })[page](view));
+  loadRegistry().catch(() => {}).then(() => ({ earth: mountEarth, live: mountLive, country: mountCountry, compare: mountCompare, rates: mountRates, trends: mountTrends })[page](view));
 }
 document.addEventListener("click", (e) => {
   const a = /** @type {HTMLElement} */ (e.target).closest("a[data-page]");
@@ -136,17 +140,17 @@ function onEarthClick(e) {
 async function panel() {
   const el = $("#cpanel"); if (!el) return;
   const c = S.sel;
-  const cmp = `<div class="sec">Comparison set (${S.compare.length}/${MAX_COMPARE})</div><p class="muted">${S.compare.map((x) => esc(nameOf(x))).join(" · ") || "Empty"}</p><a href="/global-macro/compare" data-page="compare" class="btn">Open comparison →</a>`;
+  const cmp = `<div class="sec">Comparison set (${S.compare.length}/${MAX_COMPARE})</div><p class="muted">${S.compare.map((x) => esc(nameOf(x))).join(" · ") || "Empty"}</p><a href="/terminal/compare" data-page="compare" class="btn">Open comparison →</a>`;
   if (!c) { el.innerHTML = `<div class="ph"><span class="kicker">Global Macro</span><h2>Select a country</h2></div><p class="muted">Click a country or marker on the globe, or search below it.</p>${cmp}`; return; }
   const info = CTRY.get(c), g = G10_BY.get(c), inEZ = EUROZONE.has(c);
   const head = `<div class="ph"><span class="kicker">${esc(info?.geo?.sub ? `Asia · ${info.geo.sub}` : info?.geo?.continent || (c === "EMU" ? "Monetary union" : ""))}</span><h2>${esc(nameOf(c))}</h2>
     <dl class="kv">${info?.capital ? `<dt>Capital</dt><dd>${esc(info.capital)}</dd>` : ""}${info?.income ? `<dt title="World Bank income classification (source-defined; not a market EM/DM label)">WB income group</dt><dd>${esc(info.income)}</dd>` : ""}</dl>
-    <div class="actions"><button class="btn" data-close>Close</button>${info && !info.noWb ? `<a class="btn" href="/global-macro/country" data-page="country">Full profile →</a><button class="btn" data-add="${c}" ${S.compare.includes(c) || S.compare.length >= MAX_COMPARE ? "disabled" : ""}>${S.compare.includes(c) ? "In comparison" : "Add to comparison"}</button>` : ""}</div></div>`;
+    <div class="actions"><button class="btn" data-close>Close</button>${info && !info.noWb ? `<a class="btn" href="/terminal/countries" data-page="country">Full profile →</a><button class="btn" data-add="${c}" ${S.compare.includes(c) || S.compare.length >= MAX_COMPARE ? "disabled" : ""}>${S.compare.includes(c) ? "In comparison" : "Add to comparison"}</button>` : ""}</div></div>`;
   let ratesHtml = "";
   if (g || inEZ) {
     const r = await D.settle(D.bis()), bisKey = g && "bis" in g ? g.bis : inEZ ? "XM" : null, lc = r.ok && bisKey ? lastChange(r.ok.rates[bisKey]?.changes) : null, last = r.ok?.rates[bisKey]?.last;
     ratesHtml = `<div class="sec">Rates</div><dl class="kv"><dt>${inEZ && !("bis" in (g || {})) ? "ECB policy rate (euro area)" : `${esc(/** @type {any} */ (g)?.bank || "")} policy rate`}</dt><dd>${last ? `${esc(fmt("pct2", last[1]))} <span class="muted">${esc(last[0])}</span>` : "Data unavailable"}</dd>${lc ? `<dt>Last change</dt><dd>${esc(lc.date)}${lc.changeBp != null ? ` (${esc(fmt("bp", lc.changeBp))})` : ""}</dd>` : ""}</dl>
-      ${g?.y10 ? `<button class="btn" data-addrate="${g.y10}" ${S.rateSel.includes(g.y10) ? "disabled" : ""}>${S.rateSel.includes(g.y10) ? "In rates comparison" : "Add 10Y to rates comparison"}</button> ` : ""}<a class="btn" href="/global-macro/rates" data-page="rates">G10 Rates & FX →</a>
+      ${g?.y10 ? `<button class="btn" data-addrate="${g.y10}" ${S.rateSel.includes(g.y10) ? "disabled" : ""}>${S.rateSel.includes(g.y10) ? "In rates comparison" : "Add 10Y to rates comparison"}</button> ` : ""}<a class="btn" href="/terminal/g10-rates" data-page="rates">G10 Rates & FX →</a>
       <p class="src">Policy rates: ${srcLink("BIS", "https://data.bis.org/topics/CBPOL")}</p>`;
   }
   if (!info || info.noWb) { el.innerHTML = `${head}<p class="empty">No World Bank economic data available for this country${info?.noWb ? `: ${esc(info.noWb)}` : "."}</p>${ratesHtml}${cmp}`; return; }
@@ -172,7 +176,7 @@ async function mountCountry(root) {
   root.innerHTML = `<div class="toolbar card"><label>Country <select id="csel">${list.map((x) => `<option value="${x.iso3}" ${x.iso3 === c ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>
     <span class="muted">${esc(info.geo.sub ? `Asia · ${info.geo.sub}` : info.geo.continent)}${info.capital ? ` · Capital: ${esc(info.capital)}` : ""}${info.income ? ` · WB income group: ${esc(info.income)}` : ""}</span>
     <button class="btn" id="cadd" ${S.compare.includes(c) || S.compare.length >= MAX_COMPARE ? "disabled" : ""}>${S.compare.includes(c) ? "In comparison" : "Add to comparison"}</button>
-    <a class="btn" href="/global-macro" data-page="earth">Show on globe</a></div>
+    <a class="btn" href="/terminal/global-macro" data-page="earth">Show on globe</a><a class="btn" href="/terminal/live-earth" data-page="live">View in 3D Live Earth</a></div>
     <div class="grid3" id="sections">${PROFILE.map(([t]) => `<section class="card"><h2>${esc(t)}</h2><p class="loading">Loading…</p></section>`).join("")}</div>
     <section class="card"><header class="row"><h2>History</h2><div class="seg" id="hrange">${[[5, "5Y"], [10, "10Y"], [20, "20Y"], [0, "Max"]].map(([v, l]) => `<button data-v="${v}" aria-pressed="${S.histRange === v}">${l}</button>`).join("")}</div></header><div class="grid3" id="hist"></div></section>
     <p class="src">${countryMeta?.retrieved ? `Country metadata: World Bank, retrieved ${esc(when(countryMeta.retrieved))}.` : ""} Annual World Bank observations; each value shows its own year. Nothing here is a live market reading.</p>`;

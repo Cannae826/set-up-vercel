@@ -3,7 +3,8 @@
 Branch `feature/global-macro-earth`. Vercel Preview only; not merged.
 
 ## Done (v1)
-- **Route and navigation:** `/global-macro` with five sections (Global Earth, Country Intelligence, Compare Economies, G10 Rates & FX, Macro Trends); a "Global Macro" link in the homepage header (desktop and mobile).
+- **Navigation:** all sections live under the Terminal (`/terminal/global-macro`, `live-earth`, `countries`, `compare`, `g10-rates`, `macro-trends`). The existing `/terminal` gains only six sidebar links; the homepage header is unchanged; `/global-macro` redirects to `/terminal/global-macro`.
+- **3D Live Earth:** CesiumJS with NASA GIBS imagery (Blue Marble relief, daily VIIRS) and a Natural Earth II offline base. Terrain and 3D buildings stay off until a Cesium ion token is approved. Includes a WebGL / load-failure fallback and a shared country selection.
 - **Globe:**
   - drag rotate, wheel or pinch zoom, +/−/reset buttons, click to select and fly, double-click to centre;
   - auto-rotate off by default and disabled under reduced motion;
@@ -24,7 +25,7 @@ Branch `feature/global-macro-earth`. Vercel Preview only; not merged.
   - 10Y cross-market spreads; 10Y table and chart;
   - FX monitor with 9 pairs, policy and 10Y differentials, and history.
 - **Macro Trends:** rankings by region (with year flags), regional GDP (balanced panel), G10 policy-rate history.
-- **Tests:** `test:global-macro` 12/12. Delta One 38/38 and SimbaGPT 4/4 unchanged.
+- **Tests:** `test:global-macro` 13/13. Delta One 38/38 and SimbaGPT 4/4 unchanged.
 
 ## Not done / next
 - **Full yield curves** for UK (BoE), Japan (MoF), Switzerland (SNB), Australia (RBA), New Zealand (RBNZ), Sweden (Riksbank), Norway (Norges Bank) and Denmark: not integrated; only their 10Y monthly yields are shown.
@@ -33,5 +34,6 @@ Branch `feature/global-macro-earth`. Vercel Preview only; not merged.
 - **globe.gl / three.js renderer:** not used (see GLOBAL-MACRO.md).
 
 ## Unverified
+- **3D Live Earth:** never rendered in testing. The CDN and GIBS are blocked from the build sandbox, so only the fallback path was exercised locally; the real globe needs checking on the preview.
 - **Live provider responses:** the build sandbox cannot reach World Bank, FRED, BIS, ECB or the Bank of Canada. Parsers were tested against hand-written samples of each documented format, and the UI was tested against a local placeholder server. The first real check is the Vercel preview: any source whose format differs will show "Data unavailable" rather than wrong numbers. The BIS CSV endpoint (`stats.bis.org/api/v1 … format=csv`) and the Bank of Canada series names are the least certain.
 - **`next build` / `tsc`:** not run locally (npm registry blocked). `next.config.mjs` has `ignoreBuildErrors: true`, so a green Vercel build is not proof of type-correctness.

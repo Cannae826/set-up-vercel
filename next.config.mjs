@@ -13,14 +13,14 @@ const nextConfig = {
       { source: '/delta-one', destination: '/delta-one/index.html' },
       { source: '/delta-one-3d', destination: '/delta-one-3d/index.html' },
       { source: '/delta-one-3d/:page(clients|products|risk|network)', destination: '/delta-one-3d/index.html' },
-      { source: '/global-macro', destination: '/global-macro/index.html' },
-      { source: '/global-macro/:page(earth|country|compare|rates|trends)', destination: '/global-macro/index.html' },
+      { source: '/terminal/:page(global-macro|live-earth|countries|compare|g10-rates|macro-trends)', destination: '/global-macro/index.html' },
     ]
   },
   async redirects() {
     return [
       { source: '/dashboard', destination: '/terminal', permanent: false },
       { source: '/login', destination: '/terminal', permanent: false },
+      { source: '/global-macro', destination: '/terminal/global-macro', permanent: false },
     ]
   },
   async headers() {
