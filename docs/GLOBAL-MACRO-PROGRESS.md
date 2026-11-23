@@ -4,6 +4,7 @@ Branch `feature/global-macro-earth`. Vercel Preview only; not merged.
 
 ## Done (v1)
 - **Navigation:** all sections live under the Terminal (`/terminal/global-macro`, `live-earth`, `countries`, `compare`, `g10-rates`, `macro-trends`). The existing `/terminal` gains only six sidebar links; the homepage header is unchanged; `/global-macro` redirects to `/terminal/global-macro`.
+- **Members only:** every section redirects to the Terminal sign-in unless the visitor has signed in, using the same `simba.beta.in` check as Delta One and Climate; pages are `noindex`. Nothing is linked from the public homepage. This is the Terminal's browser-side demo login, not server-side security, and the data API serves only public official data.
 - **3D Live Earth:** CesiumJS with NASA GIBS imagery (Blue Marble relief, daily VIIRS) and a Natural Earth II offline base. Terrain and 3D buildings stay off until a Cesium ion token is approved. Includes a WebGL / load-failure fallback and a shared country selection.
 - **Globe:**
   - drag rotate, wheel or pinch zoom, +/−/reset buttons, click to select and fly, double-click to centre;
