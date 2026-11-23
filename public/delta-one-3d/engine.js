@@ -277,6 +277,35 @@ export function buildGraph(rows, clients, cps, { entities = true, underlyings = 
   return { nodes: [...nodes.values()], edges: [...edges.values()] };
 }
 
+/**
+ * A layered flow graph over any sequence of row fields, e.g. ["category", "product", "group"].
+ * Nodes are (field, value); edges join consecutive fields. Rows missing a field skip that layer.
+ * Each node and edge carries the position ids behind it, so a selection can highlight its relationships.
+ */
+export function layerGraph(rows, fields) {
+  const nodes = new Map(), edges = new Map();
+  for (const r of rows) {
+    const path = fields.filter((f) => r[f] != null).map((f) => {
+      const id = `${f}:${r[f]}`;
+      if (!nodes.has(id)) nodes.set(id, { id, type: f, key: r[f], gross: 0, net: 0, pnl: 0, betaDelta: 0, ids: [] });
+      const n = nodes.get(id); n.gross += r.gross; n.net += r.mv; n.pnl += r.pnl; n.betaDelta += r.betaDelta; n.ids.push(r.id);
+      return n;
+    });
+    for (let i = 1; i < path.length; i++) {
+      const id = `${path[i - 1].id}>${path[i].id}`;
+      if (!edges.has(id)) edges.set(id, { id, a: path[i - 1].id, b: path[i].id, gross: 0, net: 0, ids: [] });
+      const e = edges.get(id); e.gross += r.gross; e.net += r.mv; e.ids.push(r.id);
+    }
+  }
+  return { nodes: [...nodes.values()], edges: [...edges.values()] };
+}
+
+/** Cumulative share curve (largest first) for concentration charts: [{key, share, cum}]. */
+export function concentrationCurve(groups) {
+  const tot = groups.reduce((a, g) => a + g.gross, 0); let cum = 0;
+  return groups.slice().sort((a, b) => b.gross - a.gross).map((g) => { const share = tot ? g.gross / tot : 0; cum += share; return { key: g.key, share, cum }; });
+}
+
 /* ---------- book summary, composition, history ---------- */
 
 /** Whole-book summary. `esPrice` converts beta-adjusted delta into E-mini S&P equivalents. */

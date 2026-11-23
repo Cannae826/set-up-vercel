@@ -1,82 +1,74 @@
-# Simba Fund — Delta One Exposure Network (3D)
+# Simba Fund — Delta One Exposure Network
 
-A second Delta One tab, next to the original 2D Delta One Desk (which is unchanged). It brings client exposure, counterparty exposure and Delta One product exposure together in one interactive page. It opens from the terminal sidebar (**Delta One → Exposure Network 3D**) at `/delta-one-3d`, with the same top bar and navigation as the Climate page, in a dark trading-terminal style.
+A Delta One tab next to the original 2D Delta One Desk (`/delta-one`, unchanged). It opens from the terminal sidebar (**Delta One → Exposure Network 3D**) and is split into five pages, each with its own address, so they can be bookmarked and the browser back button works. Dark trading-terminal style, same top bar and navigation as the Climate page.
 
-**All data on the page is simulated.** Clients, legal entities, positions, prices, collateral and P&L are made up to show how the dashboard works. Names are fictional; CME Clearing is named only as the place futures clear. The page says "Simulated" in the top bar and in a notice under the title.
+**All data is simulated.** Clients, legal entities, positions, prices, collateral and P&L are made up to show how the dashboard works. Names are fictional; CME Clearing is named only as the place futures clear.
 
-## Views
+## Pages
 
-Switch with the **3D network / 3D heatmap / 2D charts** control at the top right. All three views, the summary strip, the drill-down panel and the tables are computed from the same rows, so every figure agrees.
+| Page | Address | What it shows |
+|---|---|---|
+| Overview | `/delta-one-3d` | A simple left-to-right 3D flow: client types → products → benchmark groups (node size and line width = gross). Cards for client types, product long/short, benchmarks, largest clients, credit exposure, and client flow vs desk hedges. |
+| Clients | `/delta-one-3d/clients` | Each institution type is its own cluster, linked only to products. Filter chips for the nine client types. Select a client to open its legal entities (diamonds) and benchmarks around it. Exposure by client type and the client breakdown table. |
+| Products | `/delta-one-3d/products` | ETFs, futures, TRS and baskets as separate islands with their benchmarks. Click a product (or its tab) to expand it: benchmarks, then the clients and hedge counterparties behind each one. A card per product: net, long/short, β-adjusted delta, P&L, client vs hedge split, top benchmarks and clients. |
+| Risk | `/delta-one-3d/risk` | 3D exposure heatmap (client types, clients or legal entities × products, with a credit column for entities), risk metrics, stress tests (all presets side by side), concentration curves, counterparty credit, simulated P&L, composition donuts and the counterparty risk map. Scenario sliders open by default. |
+| Full Network | `/delta-one-3d/network` | The complete client → legal counterparty → product → benchmark network, kept as the advanced exploration mode. |
 
-| View | What it shows |
-|---|---|
-| **3D network** (centrepiece) | Four tiers: institutional clients (outer ring, coloured by client type) → the legal entities the desk faces (diamonds; client entities in slate, market counterparties in white) → Delta One products (cubes at the core) → underlyings (lower ring). Node size = gross exposure within its tier; line width = gross exposure on that link. A ring around a legal entity marks stressed credit exposure (amber; red above $15M). Toggle legal entities, underlyings, labels and auto-rotate. |
-| **3D heatmap** | Bars on a grid: rows = client types, clients or legal entities; columns = products. Height = gross (or net). With legal entities, an extra "Credit exp." column shows stressed credit exposure per entity. |
-| **2D charts** | Client exposure by institution type (gross, net, beta-adjusted delta, P&L), product long/short, counterparty credit bullet chart, composition donuts (client type, product, region, sector), daily and cumulative P&L, client × product heatmap. |
+## Shared on every page
 
-Below every view: the **client exposure breakdown**, the **counterparty risk map** (each legal entity: relationship, MTM, add-on, collateral, haircut, stressed exposure, expected loss) and the **positions** table.
+- **Search** (top right): clients, client types, legal counterparties, products, benchmarks and benchmark groups. Choosing a result selects it and, if needed, opens the page that shows it best, then fits the camera to it.
+- **Detail panel** (right side; a bottom sheet on phones): the selected entity's metrics, products, benchmarks, legal entities and credit, key risks and positions, with buttons to open it on another page, focus it, or clear it.
+- **Scenario** (collapsible bar): equity move, volatility, collateral haircut and LGD, plus presets. Every page re-prices live. Settings and the selection carry over between pages for the browser tab.
+- **Summary strip** and a **positions table** for the current selection (first 12 rows, then "Show all").
 
-Client types: Hedge Funds, Pension Funds, Asset Managers, Sovereign Wealth Funds, Insurance Companies, Banks and Broker-Dealers, ETFs and Investment Funds, Family Offices, Other Institutional Investors.
+## Reading the 3D views
 
-## Interaction
-
-- 3D: drag to rotate 360°, scroll or pinch to zoom, right-drag / shift-drag / two-finger drag to pan, double-click or ⟲ to reset, arrow keys and +/− when the canvas has focus. Hover shows details and highlights everything connected; click focuses the camera and drills down.
-- Click any node, link, bar, cell, slice, legend entry or table row to filter the whole page. Filters stack. Esc or "Clear all" resets.
-- The drill-down panel shows a client's legal entities, products, underlyings, credit per entity, key risks and positions; or a legal entity's credit calculation; or a product/underlying/type summary.
-
-## Risk simulation
-
-Four sliders (plus presets: Base, Crash −20%, Rally +12%, Counterparty stress) update every view live:
-
-| Control | Effect |
-|---|---|
-| Equity market move | Every mark moves by β × move. Exposures, P&L, swap MTM and credit all re-price. |
-| Volatility | Annual vol for 1-day VaR (β only) and the 10-day exposure add-on. |
-| Collateral haircut | Reduces the value of collateral held against swap counterparties. |
-| Loss given default | Expected loss = stressed exposure × LGD. |
-
-The P&L history chart is a simulated history and does not move with the sliders.
+- One colour per node type everywhere: client types (nine colours), legal entities slate diamonds, market counterparties white diamonds, products as coloured cubes, benchmarks light grey.
+- Labels appear on hover, on selection, when you zoom in far enough, or for the few always-labelled nodes (products, cluster names). The Full Network has a label mode button (by zoom / all / hover only).
+- Selecting something dims everything it isn't connected to. **Focus mode** hides the rest entirely.
+- Drag to rotate, scroll or pinch to zoom, right-drag / shift-drag / two-finger drag to pan. Buttons: zoom in/out, fit to selection, reset. Double-click resets; arrow keys and +/− work when the view has focus.
+- A ring around a legal entity or client marks stressed credit exposure (amber; red above $15M).
 
 ## Files
 
 ```text
 public/delta-one-3d/
-  index.html     page, styles and layout
-  app.js         rendering and interaction (views, filters, scenario, panel, tables)
-  view3d.js      small dependency-free 3D renderer on Canvas (orbit/zoom/pan, touch, picking, animation)
-  engine.js      pure formula functions, used by the page and the tests
-  sim-data.js    simulated clients, legal entities, positions and seeded return history
-tests/delta-one-3d.test.mjs   19 unit tests (node --test)
+  index.html         page shell (top bar, tabs, search, scenario, summary, panel, positions)
+  style.css          styles
+  app.js             routing, tabs, search, scenario, summary, detail panel
+  common.js          shared state, colours, formatting, tooltips, selection, 3D stage helper
+  charts.js          2D charts and tables
+  page-overview.js   page-clients.js   page-products.js   page-risk.js   page-network.js
+  view3d.js          dependency-free 3D renderer on Canvas (orbit/zoom/pan, touch, picking, animation, zoom-based labels, fit)
+  engine.js          formula functions (tested)
+  sim-data.js        simulated clients, legal entities, positions, benchmark groups, seeded history
+tests/delta-one-3d.test.mjs   22 unit tests (node --test)
+next.config.mjs               /delta-one-3d and /delta-one-3d/(clients|products|risk|network) → index.html
 ```
 
-The 3D view loads no three.js or CDN script, so it works offline and cannot break if a CDN is down. The original 2D page (`public/delta-one/`) keeps its own engine and data and is untouched.
+No three.js or CDN scripts: the 3D views work offline. The original 2D page (`public/delta-one/`) has its own engine and data and is untouched.
 
 ## Formulas (engine.js)
 
-All positions are seen from the desk's side (s = +1 long, −1 short). A client trade is the opposite of the client's position.
+All positions are seen from the desk's side (s = +1 long, −1 short).
 
-- **Exposure:** ETF = shares × price; future = contracts × price × multiplier; TRS and basket = notional × mark / entry. Signed MV = s × exposure. Gross = Σ|MV|, net = Σ MV.
-- **Delta:** dollar delta = MV. Beta-adjusted delta = MV × β to the S&P 500.
-- **TRS legs** (holder's side): equity = s × N × (mark/entry − 1); dividends = s × N × q × days/365; financing = −s × N × (SOFR + spread) × days/360.
-- **Scenario:** mark′ = mark × (1 + β × move). Scenario P&L = Σ β-adjusted delta × move.
-- **VaR (1-day, 99%, β only):** 2.326 × σ/√252 × |Σ β-adjusted delta|.
-- **Counterparty credit** (bilateral swaps, per legal entity): MTM = desk P&L on swaps with that entity (+ = owed to the desk); add-on = 2.326 × σ × √(10/252) × |net β-adjusted swap delta|; stressed exposure = max(MTM + add-on − collateral × (1 − haircut), 0); expected loss = exposure × LGD. Futures are cleared and margined daily; ETFs and baskets are settled cash securities.
-- **Concentration:** each client's share of all client gross; Herfindahl index across clients; heatmap cells ≥ 10% of the total are flagged.
+- **Exposure:** ETF = shares × price; future = contracts × price × multiplier; TRS and basket = notional × mark / entry. Gross = Σ|MV|, net = Σ MV. Dollar delta = MV; β-adjusted delta = MV × β.
+- **TRS legs:** equity = s × N × (mark/entry − 1); dividends = s × N × q × days/365; financing = −s × N × (SOFR + spread) × days/360.
+- **Scenario:** mark′ = mark × (1 + β × move). Scenario P&L = Σ β-adjusted delta × move. VaR (1-day, 99%, β only) = 2.326 × σ/√252 × |Σ β-adjusted delta|.
+- **Counterparty credit** (bilateral swaps, per legal entity): exposure = max(MTM owed + 2.326 × σ × √(10/252) × |net β-adjusted swap delta| − collateral × (1 − haircut), 0); expected loss = exposure × LGD.
+- **Concentration:** shares of gross, cumulative share (largest first), Herfindahl index.
+- **Flow graphs** (`layerGraph`): any sequence of fields (e.g. client type → product → benchmark group); every node and link keeps the positions behind it, so selections highlight exactly the related items.
 
 ## Assumptions and limits
 
-- Single currency (USD); linear re-pricing; no basis, correlation or liquidity effects in the scenario.
-- Simple add-on, not a regulatory PFE model.
-- TRS notional fixed at trade date; no resets, fees or borrow costs.
+- Single currency (USD); linear re-pricing; simple add-on (not a regulatory PFE model); TRS notional fixed at trade date.
 - Access uses the same in-browser members check as the Climate page, which is not a server-side login.
 
 ## Running and testing
 
 ```bash
 pnpm dev                       # open http://localhost:3000/terminal, sign in, then Delta One → Exposure Network 3D
-npm run test:delta-one         # 2D and 3D engine tests (33), no installs needed
+npm run test:delta-one         # 2D and 3D engine tests (36)
 ```
 
-## Connecting real data later
-
-Replace `loadBook()`, `CLIENTS` and `COUNTERPARTIES` in `public/delta-one-3d/sim-data.js` with a provider that returns the same shapes. Remove the "Simulated" labels only when the data is real.
+To connect real data later, replace `loadBook()`, `CLIENTS`, `COUNTERPARTIES` and `BENCHMARK_GROUPS` in `sim-data.js` with a provider returning the same shapes, and remove the "Simulated" labels only when the data is real.

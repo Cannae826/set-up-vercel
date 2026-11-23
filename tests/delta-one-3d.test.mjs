@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as E from "../public/delta-one-3d/engine.js";
-import { CLIENTS, COUNTERPARTIES, MARKS, loadBook, simulatedReturns, businessDays } from "../public/delta-one-3d/sim-data.js";
+import { BENCHMARK_GROUPS, CLIENTS, COUNTERPARTIES, MARKS, loadBook, simulatedReturns, businessDays } from "../public/delta-one-3d/sim-data.js";
 
 const close = (a, b, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol * Math.max(1, Math.abs(b)), `${a} ≠ ${b}`);
 const base = { counterparty: "X", sector: "Broad market", region: "US", underlying: "S&P 500" };
@@ -149,4 +149,24 @@ test("simulated book is valid, deterministic and only uses known counterparties"
 test("validation catches bad inputs", () => {
   assert.ok(E.validate({ product: "Future", name: "F", side: "Long", entry: 1, mark: 1, qty: 1, multiplier: 0 }).length);
   assert.ok(E.validate({ product: "TRS", name: "T", side: "Long", entry: 1, mark: 1 }).length);
+});
+
+test("layer graph: each layer of edges carries the gross of the rows that reach it", () => {
+  const rows = loadBook().map((p) => ({ ...E.positionMetrics(p), category: p.client ? CLIENTS.find((c) => c.name === p.client).category : null, group: BENCHMARK_GROUPS[p.underlying] }));
+  const g = E.layerGraph(rows, ["category", "product", "group"]);
+  const total = rows.reduce((a, r) => a + r.gross, 0), clientGross = rows.filter((r) => r.category).reduce((a, r) => a + r.gross, 0);
+  close(g.edges.filter((e) => e.a.startsWith("category:")).reduce((a, e) => a + e.gross, 0), clientGross);
+  close(g.edges.filter((e) => e.a.startsWith("product:")).reduce((a, e) => a + e.gross, 0), total);
+  close(g.nodes.filter((n) => n.type === "product").reduce((a, n) => a + n.gross, 0), total);
+  for (const e of g.edges) close(e.gross, rows.filter((r) => e.ids.includes(r.id)).reduce((a, r) => a + r.gross, 0));
+});
+
+test("concentration curve: shares sorted largest first and cumulate to 1", () => {
+  const c = E.concentrationCurve([{ key: "a", gross: 1 }, { key: "b", gross: 3 }, { key: "c", gross: 6 }]);
+  assert.deepEqual(c.map((x) => x.key), ["c", "b", "a"]);
+  close(c[0].share, 0.6); close(c[2].cum, 1);
+});
+
+test("every underlying in the book belongs to a benchmark group", () => {
+  for (const p of loadBook()) assert.ok(BENCHMARK_GROUPS[p.underlying], p.underlying);
 });

@@ -12,6 +12,7 @@ const nextConfig = {
       { source: '/climate', destination: '/climate/index.html' },
       { source: '/delta-one', destination: '/delta-one/index.html' },
       { source: '/delta-one-3d', destination: '/delta-one-3d/index.html' },
+      { source: '/delta-one-3d/:page(clients|products|risk|network)', destination: '/delta-one-3d/index.html' },
     ]
   },
   async redirects() {
