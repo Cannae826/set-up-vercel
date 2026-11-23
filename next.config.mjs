@@ -13,6 +13,8 @@ const nextConfig = {
       { source: '/delta-one', destination: '/delta-one/index.html' },
       { source: '/delta-one-3d', destination: '/delta-one-3d/index.html' },
       { source: '/delta-one-3d/:page(clients|products|risk|network)', destination: '/delta-one-3d/index.html' },
+      { source: '/global-macro', destination: '/global-macro/index.html' },
+      { source: '/global-macro/:page(earth|country|compare|rates|trends)', destination: '/global-macro/index.html' },
     ]
   },
   async redirects() {
