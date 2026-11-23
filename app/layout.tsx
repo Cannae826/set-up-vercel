@@ -7,9 +7,9 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 const fraunces = Fraunces({ subsets: ['latin'], variable: '--font-fraunces' })
 
 export const metadata: Metadata = {
-  title: 'Simba Fund — Patient capital for bold founders',
+  title: 'Simba Fund — Global Macro & Derivatives Research',
   description:
-    'Simba Fund backs courageous founders building enduring companies. Long-term, founder-first investing.',
+    'Simba Fund explores global macroeconomic trends and derivatives strategies through research, technology and market simulation.',
   generator: 'v0.app',
   icons: {
     icon: [
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#f6f1e7',
+  themeColor: '#102a20',
 }
 
 export default function RootLayout({

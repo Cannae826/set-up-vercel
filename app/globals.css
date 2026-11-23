@@ -200,3 +200,34 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* ---------- Simba Fund homepage: forest-green editorial palette ---------- */
+@theme {
+  --color-forest-950: #0a1f17;
+  --color-forest-900: #0c241b;
+  --color-forest-850: #102a20;
+  --color-forest-800: #173a2b;
+  --color-olive: #667055;
+  --color-gold: #d49a36;
+  --color-cream: #f5f0e6;
+  --color-sage: #bbc8bc;
+}
+
+html { scroll-behavior: smooth; }
+section[id] { scroll-margin-top: 5rem; }
+
+/* gentle entrance for the hero text and for sections as they scroll into view */
+@keyframes simba-fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.hero-fade { animation: simba-fade-up 0.9s ease-out both; }
+.hero-fade-2 { animation: simba-fade-up 0.9s 0.15s ease-out both; }
+.hero-fade-3 { animation: simba-fade-up 0.9s 0.3s ease-out both; }
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.8s ease-out, transform 0.8s ease-out; }
+.reveal.is-visible { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .hero-fade, .hero-fade-2, .hero-fade-3 { animation: none; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+}
