@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#05070a">
+<title>Simba Delta One Network</title>
+<script>
+  // Members only, same as the Climate page: the terminal's sign-in sets simba.beta.in for this tab.
+  (function () { var ok = false; try { ok = sessionStorage.getItem("simba.beta.in") === "1"; } catch (e) {} if (!ok) location.replace("/terminal"); })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Same page structure and navigation as the Climate page (top bar, title row, main stage + side panel, cards),
+   in a dark trading-terminal palette. */
+:root {
+  --bg: #0a0d12; --panel: #11161d; --panel-2: #171e27; --line: #222b36; --line-strong: #2f3a47;
+  --fg: #e6edf3; --muted: #8b98a8; --faint: #5d6a7a; --accent: #ffa028; --accent-soft: rgba(255,160,40,.12);
+  --good: #22c55e; --bad: #ef4444; --long: #22c55e; --short: #ef4444; --top: #05070a;
+  --font-display: "Source Serif 4", Georgia, serif; --font-body: "Inter", -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --t-xs: 11px; --t-sm: 12.5px; --t-base: 13.5px; --t-lg: 15.5px; --t-xl: 22px; --t-num: 17px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); }
+body { font-family: var(--font-body); font-size: var(--t-base); line-height: 1.5; -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--top); }
+.num, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+a { color: var(--accent); }
+
+.topbar { background: var(--top); border-bottom: 1px solid var(--line); }
+.topbar .in, .wrap { max-width: 1520px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.topbar .in { padding-block: 9px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
+.logo { display: grid; gap: 1px; color: var(--fg); text-decoration: none; }
+.logo b { font-family: var(--font-display); font-weight: 700; font-size: 20px; line-height: 1.1; }
+.logo span { font-size: 10px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: var(--accent); }
+.topbar .meta { display: flex; align-items: center; gap: 14px; font-size: var(--t-sm); color: var(--muted); flex-wrap: wrap; }
+.topbar .meta a { font-weight: 600; text-decoration: none; }
+.tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; padding: 3px 9px; border-radius: 4px; }
+.tag.amber { background: var(--accent); color: #111; }
+
+.wrap { padding-block: 14px 40px; display: grid; gap: 12px; }
+header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+header.top h1 { font-weight: 500; font-size: var(--t-xl); line-height: 1.2; margin: 0; letter-spacing: -.01em; }
+header.top h1 em { font-style: normal; color: var(--accent); }
+header.top p { margin: 4px 0 0; color: var(--muted); font-size: var(--t-sm); max-width: 820px; }
+.simnote { display: flex; gap: 10px; align-items: flex-start; background: var(--accent-soft); border: 1px solid rgba(255,160,40,.35); border-radius: 6px; padding: 8px 12px; font-size: var(--t-sm); color: #f3dcc0; }
+.simnote b { color: var(--accent); letter-spacing: .06em; }
+
+.seg { display: inline-flex; flex-wrap: wrap; gap: 2px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 2px; }
+.seg button { font-size: var(--t-xs); font-weight: 600; letter-spacing: .02em; padding: 4px 10px; border-radius: 4px; border: 1px solid transparent; background: transparent; color: var(--muted); cursor: pointer; }
+.seg button:hover { color: var(--fg); }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: rgba(255,160,40,.6); }
+.seg.big button { font-size: var(--t-sm); padding: 6px 14px; }
+.tbtn { font-size: var(--t-xs); font-weight: 600; color: var(--fg); background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: 4px; padding: 4px 10px; cursor: pointer; }
+.tbtn:hover { border-color: var(--accent); }
+.tbtn[aria-pressed="true"] { color: var(--accent); border-color: rgba(255,160,40,.6); }
+
+/* scenario controls */
+.scen { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 10px 18px; align-items: end; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; }
+@media (max-width: 1100px) { .scen { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .scen { grid-template-columns: minmax(0, 1fr); } }
+.sl { display: grid; gap: 2px; min-width: 0; }
+.sl .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.sl label { font-size: var(--t-xs); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.sl output { font-family: var(--font-mono); font-size: var(--t-sm); color: var(--fg); }
+.sl small { font-size: 10.5px; color: var(--faint); }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+.presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.presets .l { font-size: var(--t-xs); color: var(--muted); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; margin-right: 2px; }
+
+.filterbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 28px; font-size: var(--t-sm); color: var(--muted); }
+.chip { display: inline-flex; align-items: center; gap: 6px; background: var(--panel); border: 1px solid rgba(255,160,40,.6); color: var(--fg); border-radius: 999px; padding: 2px 4px 2px 10px; font-size: var(--t-sm); }
+.chip button { border: 0; background: var(--accent-soft); color: var(--fg); border-radius: 50%; width: 20px; height: 20px; cursor: pointer; line-height: 1; }
+.linkbtn { border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; padding: 2px 4px; font-size: var(--t-sm); }
+
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 11px; display: grid; gap: 1px; min-width: 0; }
+.stat .l { font-size: 10.5px; color: var(--muted); font-weight: 600; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat .v { font-family: var(--font-mono); font-size: var(--t-num); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat .s { font-size: var(--t-xs); color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 12px; align-items: start; }
+@media (max-width: 1100px) { .main { grid-template-columns: minmax(0, 1fr); } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 11px 13px 13px; display: grid; gap: 10px; min-width: 0; }
+.card > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.card h2 { font-weight: 600; font-size: var(--t-lg); line-height: 1.25; margin: 0; }
+.card h2 small { font-weight: 600; font-size: 10.5px; color: var(--muted); letter-spacing: .12em; text-transform: uppercase; margin-left: 6px; }
+.card .foot { font-size: var(--t-xs); color: var(--faint); }
+.tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+.stagecard { padding: 0; overflow: hidden; gap: 0; }
+.stagecard > header { padding: 9px 12px; border-bottom: 1px solid var(--line); }
+.stage { position: relative; height: clamp(420px, 64vh, 720px); background: radial-gradient(120% 90% at 50% 30%, #121a24 0%, #0a0d12 75%); }
+.stage canvas { display: block; position: absolute; inset: 0; cursor: grab; outline: none; }
+.stage .hint { position: absolute; left: 10px; bottom: 8px; font-size: 10.5px; color: var(--faint); pointer-events: none; }
+.stage .zoom { position: absolute; right: 10px; bottom: 10px; display: grid; gap: 4px; }
+.stage .zoom button { width: 30px; height: 30px; border-radius: 4px; border: 1px solid var(--line-strong); background: rgba(17,22,29,.85); color: var(--fg); cursor: pointer; font-size: 16px; line-height: 1; }
+.stage .zoom button:hover { border-color: var(--accent); }
+.stagefoot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; padding: 8px 12px; border-top: 1px solid var(--line); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--t-xs); color: var(--muted); align-items: center; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.legend i.sq { border-radius: 2px; } .legend i.dia { border-radius: 1px; transform: rotate(45deg) scale(.85); }
+.legend button { background: none; border: 1px solid transparent; border-radius: 999px; color: var(--muted); padding: 1px 7px 1px 5px; cursor: pointer; font-size: var(--t-xs); }
+.legend button:hover { border-color: var(--line-strong); color: var(--fg); }
+.legend button[aria-pressed="true"] { border-color: rgba(255,160,40,.6); color: var(--fg); }
+
+aside.panel { position: sticky; top: 10px; max-height: calc(100vh - 20px); overflow: auto; }
+@media (max-width: 1100px) { aside.panel { position: static; max-height: none; } }
+.dh { display: grid; gap: 2px; }
+.dh .type { font-size: 10.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.dh .name { font-family: var(--font-display); font-size: 21px; font-weight: 700; line-height: 1.15; }
+.dh .sub { font-size: var(--t-sm); color: var(--muted); }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; font-size: var(--t-sm); margin: 0; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; font-family: var(--font-mono); text-align: right; }
+.sec { font-size: 10.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 4px 0 -4px; }
+.minibars { display: grid; gap: 5px; font-size: var(--t-xs); }
+.minibars .mb { display: grid; grid-template-columns: minmax(0, 1fr) 70px; gap: 3px 8px; align-items: center; cursor: pointer; }
+.minibars .mb span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.minibars .mb b { font-family: var(--font-mono); font-weight: 500; text-align: right; }
+.minibars .bar { grid-column: 1 / -1; height: 5px; background: var(--panel-2); border-radius: 3px; overflow: hidden; }
+.minibars .bar i { display: block; height: 100%; border-radius: 3px; }
+.risks { margin: 0; padding-left: 18px; font-size: var(--t-sm); color: #c9d3de; display: grid; gap: 3px; }
+.plist { display: grid; gap: 4px; font-size: var(--t-xs); }
+.plist div { display: flex; justify-content: space-between; gap: 8px; padding: 4px 6px; background: var(--panel-2); border-radius: 4px; }
+.plist span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plist span:last-child { font-family: var(--font-mono); white-space: nowrap; }
+
+.charts { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+.charts .full { grid-column: 1 / -1; }
+@media (max-width: 900px) { .charts { grid-template-columns: minmax(0, 1fr); } }
+.chart { position: relative; width: 100%; min-width: 0; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { font-family: var(--font-body); font-size: 11px; fill: var(--muted); }
+.chart text.v { font-family: var(--font-mono); fill: var(--fg); }
+.chart .grid-l { stroke: var(--line); stroke-width: 1; }
+.chart .zero { stroke: var(--line-strong); stroke-width: 1.2; }
+[data-f], [data-tip] { cursor: pointer; }
+.dim { opacity: .25; }
+.donuts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 900px) { .donuts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.donut h3 { margin: 0 0 4px; font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); text-align: center; }
+.donut svg { max-width: 170px; margin: 0 auto; }
+.donut ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 1px; font-size: var(--t-xs); }
+.donut li { display: flex; justify-content: space-between; gap: 6px; padding: 1px 4px; border-radius: 3px; }
+.donut li:hover { background: var(--panel-2); }
+.donut li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.donut li i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+
+table.heat { width: 100%; border-collapse: separate; border-spacing: 3px; font-size: var(--t-sm); table-layout: fixed; }
+table.heat th { font-size: var(--t-xs); font-weight: 600; color: var(--muted); text-align: left; padding: 2px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+table.heat thead th { text-align: center; }
+table.heat td { border-radius: 4px; padding: 5px 3px; text-align: center; font-family: var(--font-mono); font-size: 11px; line-height: 1.2; border: 1.5px solid transparent; }
+table.heat td small { display: block; font-size: 10px; opacity: .8; }
+table.heat td.empty { background: var(--panel-2); color: var(--line-strong); cursor: default; }
+table.heat td.conc { border-color: var(--accent); }
+table.heat td.tot { background: transparent; color: var(--fg); }
+table.heat tr.cat th { color: var(--fg); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; padding-top: 8px; }
+.ramp { display: flex; align-items: center; gap: 8px; font-size: var(--t-xs); color: var(--muted); flex-wrap: wrap; }
+.ramp .bar { width: 110px; height: 8px; border-radius: 4px; }
+
+.tbl-wrap { overflow-x: auto; }
+table.dt { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+table.dt th { text-align: left; font-size: 10.5px; font-weight: 700; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; padding: 6px 8px; border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
+table.dt th[data-sort] { cursor: pointer; user-select: none; }
+table.dt th.r, table.dt td.r { text-align: right; }
+table.dt td { padding: 5px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.dt td.r { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+table.dt tbody tr[data-f], table.dt tbody tr[data-open] { cursor: pointer; }
+table.dt tbody tr:hover { background: var(--panel-2); }
+table.dt tr.grp td { font-weight: 600; background: rgba(255,255,255,.02); }
+table.dt tr.sub td:first-child { padding-left: 24px; color: #c9d3de; }
+table.dt tr.detail td { background: var(--panel-2); white-space: normal; }
+table.dt tr.sel td { background: var(--accent-soft); }
+table.dt tfoot td { font-weight: 600; border-top: 1px solid var(--line-strong); border-bottom: 0; }
+.pdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.pdot.sq { border-radius: 2px; }
+.side-l { color: var(--long); font-weight: 600; } .side-s { color: var(--short); font-weight: 600; }
+.up { color: var(--good); } .down { color: var(--bad); } .muted { color: var(--muted); } .warn { color: var(--accent); }
+.legs { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 4px 18px; font-size: var(--t-sm); }
+.legs div { display: flex; justify-content: space-between; gap: 10px; } .legs span:last-child { font-family: var(--font-mono); }
+.explain { font-size: var(--t-sm); color: var(--muted); margin: 0; }
+.meter { height: 6px; background: var(--panel-2); border-radius: 3px; overflow: hidden; } .meter i { display: block; height: 100%; }
+
+#tip { position: fixed; z-index: 50; pointer-events: none; background: #0f141b; border: 1px solid var(--line-strong); border-radius: 6px; padding: 8px 10px; font-size: var(--t-sm); min-width: 210px; max-width: 320px; box-shadow: 0 10px 30px rgba(0,0,0,.5); display: grid; gap: 2px; }
+#tip b { font-weight: 600; font-size: var(--t-base); margin-bottom: 2px; }
+#tip .k { font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+#tip .r { display: flex; justify-content: space-between; gap: 14px; font-size: var(--t-xs); color: var(--muted); }
+#tip .r span:last-child { font-family: var(--font-mono); color: var(--fg); }
+#tip .hint { font-size: 10.5px; color: var(--faint); margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="in">
+    <a class="logo" href="/terminal" title="Back to the SIMBA terminal"><b>Simba Fund</b><span>Delta One Exposure Network</span></a>
+    <div class="meta"><a href="/terminal">← Back to SIMBA</a><a href="/delta-one">Delta One Desk (2D)</a><span id="asof">Marked to —</span><span class="tag amber">Simulated data</span></div>
+  </div>
+</div>
+
+<main class="wrap">
+  <header class="top">
+    <div>
+      <h1>Delta One — <em>Clients · Counterparties · Products</em></h1>
+      <p>One book, one network: institutional clients, the legal entities the desk faces, Delta One products and the underlyings they reference. Drag to rotate, scroll or pinch to zoom, right-drag or shift-drag to pan, click anything to drill down.</p>
+    </div>
+    <div class="seg big" role="group" aria-label="View" data-seg="view">
+      <button type="button" data-v="network">3D network</button><button type="button" data-v="heat">3D heatmap</button><button type="button" data-v="charts">2D charts</button>
+    </div>
+  </header>
+
+  <div class="simnote" role="note"><b>SIMULATED</b><span>Every client, legal entity, position, price, collateral balance and P&amp;L figure here is made up to demonstrate the dashboard. Names are fictional (CME Clearing is named only as where futures clear). Nothing is a real holding, exposure or recommendation.</span></div>
+
+  <section class="scen" aria-label="Risk scenario">
+    <div class="sl"><div class="row"><label for="s-move">Equity market move</label><output id="o-move" for="s-move">0%</output></div><input type="range" id="s-move" min="-30" max="30" step="1" value="0"><small>S&amp;P 500; every position moves by β × move</small></div>
+    <div class="sl"><div class="row"><label for="s-vol">Volatility</label><output id="o-vol" for="s-vol">18%</output></div><input type="range" id="s-vol" min="10" max="80" step="1" value="18"><small>Annual; drives VaR and the 10-day exposure add-on</small></div>
+    <div class="sl"><div class="row"><label for="s-hc">Collateral haircut</label><output id="o-hc" for="s-hc">0%</output></div><input type="range" id="s-hc" min="0" max="60" step="1" value="0"><small>Counterparty stress: value lost on collateral held</small></div>
+    <div class="sl"><div class="row"><label for="s-lgd">Loss given default</label><output id="o-lgd" for="s-lgd">60%</output></div><input type="range" id="s-lgd" min="0" max="100" step="5" value="60"><small>Expected loss = stressed exposure × LGD</small></div>
+    <div class="presets"><span class="l">Presets</span>
+      <button type="button" class="tbtn" data-preset="base">Base</button><button type="button" class="tbtn" data-preset="crash">Crash −20%</button><button type="button" class="tbtn" data-preset="rally">Rally +12%</button><button type="button" class="tbtn" data-preset="cpty">Counterparty stress</button>
+    </div>
+  </section>
+
+  <div class="filterbar" id="filters" aria-live="polite"></div>
+  <section class="kpis" id="kpis" aria-label="Book summary"></section>
+
+  <div class="main">
+    <div style="display:grid;gap:12px;min-width:0">
+      <section class="card stagecard" id="stagecard">
+        <header>
+          <h2 id="stage-title">Client &amp; counterparty exposure network<small>3D</small></h2>
+          <div class="tools" id="stage-tools"></div>
+        </header>
+        <div class="stage" id="stage">
+          <canvas id="cv" tabindex="0" role="img" aria-label="3D exposure network. Use the tables below for the same data in text."></canvas>
+          <div class="zoom"><button type="button" data-zoom="in" aria-label="Zoom in">+</button><button type="button" data-zoom="out" aria-label="Zoom out">−</button><button type="button" data-zoom="reset" aria-label="Reset view" style="font-size:12px">⟲</button></div>
+          <div class="hint" id="stage-hint">Drag to rotate · scroll to zoom · right-drag to pan · click a node · double-click to reset</div>
+        </div>
+        <div class="stagefoot"><div class="legend" id="stage-legend"></div></div>
+      </section>
+      <div class="charts" id="charts" hidden>
+        <section class="card full"><header><h2>Client exposure<small>by institution type</small></h2>
+          <div class="seg" role="group" aria-label="Client exposure measure" data-seg="catMode"><button type="button" data-v="gross">Gross</button><button type="button" data-v="net">Net</button><button type="button" data-v="beta">β-adj delta</button><button type="button" data-v="pnl">P&amp;L</button></div></header>
+          <div class="chart" id="c-cat"></div></section>
+        <section class="card"><header><h2>Product exposure<small>by product</small></h2>
+          <div class="seg" role="group" aria-label="Product exposure measure" data-seg="prodMode"><button type="button" data-v="ls">Long / short</button><button type="button" data-v="gross">Gross</button><button type="button" data-v="net">Net</button></div></header>
+          <div class="chart" id="c-product"></div><div class="legend" id="l-product"></div></section>
+        <section class="card"><header><h2>Counterparty credit<small>stressed</small></h2></header>
+          <div class="chart" id="c-credit"></div><div class="legend" id="l-credit"></div></section>
+        <section class="card full"><header><h2>Portfolio composition<small>share of gross</small></h2></header><div class="donuts" id="c-donuts"></div></section>
+        <section class="card full"><header><h2>P&amp;L<small>daily and cumulative</small></h2>
+          <div class="tools"><div class="seg" role="group" aria-label="P&L breakdown" data-seg="pnlView"><button type="button" data-v="total">Book</button><button type="button" data-v="product">By product</button></div>
+          <div class="seg" role="group" aria-label="P&L period" data-seg="pnlRange"><button type="button" data-v="21">1M</button><button type="button" data-v="63">3M</button><button type="button" data-v="126">6M</button></div></div></header>
+          <div class="chart" id="c-pnl"></div><div class="legend" id="l-pnl"></div>
+          <div class="foot">Simulated history of the current book held constant (β × market + underlying move + tracking noise + swap carry). Not affected by the scenario sliders.</div></section>
+        <section class="card full"><header><h2>Client × product heatmap<small>gross</small></h2></header><div class="chart" id="c-heat2"></div><div class="ramp" id="l-heat2"></div></section>
+      </div>
+    </div>
+    <aside class="card panel" id="detail" aria-live="polite"></aside>
+  </div>
+
+  <section class="card"><header><h2>Client exposure breakdown<small>by institution type and client</small></h2><span class="foot">Client-facing trades only; desk hedges are shown in the counterparty map. Click a row to drill down.</span></header><div class="tbl-wrap" id="t-clients"></div></section>
+  <section class="card"><header><h2>Counterparty risk map<small>legal entities</small></h2><span class="foot" id="t-cp-note"></span></header><div class="tbl-wrap" id="t-cps"></div></section>
+  <section class="card"><header><h2>Positions<small id="pos-count"></small></h2><span class="foot">Click a row for its breakdown · click a column to sort</span></header><div class="tbl-wrap" id="t-pos"></div></section>
+</main>
+<div id="tip" hidden role="tooltip"></div>
+<script type="module" src="/delta-one-3d/app.js"></script>
+</body>
+</html>
