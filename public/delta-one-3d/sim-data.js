@@ -210,3 +210,27 @@ export const GEO_PLACES = {
   CYM: { name: "Cayman Islands", region: "Latin America & Caribbean", at: [-81.2, 19.3] },
   SGP: { name: "Singapore", region: "Asia Pacific", at: [103.8, 1.35] },
 };
+
+/* ---------- geographic reference (navigation and classification only; not exposure data) ----------
+ * Regions follow the UN M49 geoscheme, with one Simba convention: Iran is grouped under West Asia.
+ * Transcontinental: Turkey → West Asia (UN M49); Russia → Europe (UN M49 Eastern Europe), still clickable anywhere.
+ * Market classification follows MSCI's published market classification as of mid-2024, for reference only —
+ * verify against the current MSCI publication before relying on it. Anything not listed is "Unclassified". */
+export const ASIA_SUBREGIONS = {
+  "East Asia": ["CHN", "JPN", "KOR", "PRK", "MNG", "TWN", "HKG", "MAC"],
+  "Southeast Asia": ["SGP", "IDN", "MYS", "THA", "VNM", "PHL", "KHM", "LAO", "MMR", "BRN", "TLS"],
+  "South Asia": ["IND", "PAK", "BGD", "LKA", "NPL", "BTN", "MDV", "AFG"],
+  "Central Asia": ["KAZ", "UZB", "KGZ", "TJK", "TKM"],
+  "West Asia": ["SAU", "ARE", "QAT", "KWT", "BHR", "OMN", "YEM", "IRQ", "IRN", "JOR", "LBN", "ISR", "SYR", "PSE", "TUR", "CYP", "GEO", "ARM", "AZE"],
+};
+export const MSCI_CLASS = {
+  Developed: ["USA", "CAN", "GBR", "IRL", "DEU", "FRA", "NLD", "BEL", "LUX", "CHE", "AUT", "DNK", "NOR", "SWE", "FIN", "ITA", "ESP", "PRT", "ISR", "JPN", "HKG", "SGP", "AUS", "NZL"],
+  Emerging: ["CHN", "IND", "IDN", "KOR", "MYS", "PHL", "TWN", "THA", "SAU", "ARE", "QAT", "KWT", "TUR", "BRA", "MEX", "CHL", "COL", "PER", "ZAF", "EGY", "GRC", "POL", "HUN", "CZE"],
+  Frontier: ["VNM", "BGD", "LKA", "PAK", "KAZ", "JOR", "BHR", "OMN"],
+};
+/** Small countries and territories missing from the 1:110m boundary data: shown as clickable points. [lon, lat] */
+export const SMALL_PLACES = {
+  HKG: { name: "Hong Kong", at: [114.17, 22.32] }, MAC: { name: "Macau", at: [113.55, 22.2] },
+  SGP: { name: "Singapore", at: [103.82, 1.35] }, MDV: { name: "Maldives", at: [73.5, 4.2] },
+  BHR: { name: "Bahrain", at: [50.56, 26.07] }, CYM: { name: "Cayman Islands", at: [-81.25, 19.31] },
+};
