@@ -53,6 +53,11 @@ export function SiteHeader() {
               </li>
             ))}
             <li>
+              <a href="/terminal" className="transition-colors hover:text-gold">
+                Terminal sign in
+              </a>
+            </li>
+            <li>
               <a
                 href="#contact"
                 className="rounded-full bg-accent px-4 py-2 font-medium text-accent-foreground transition-opacity hover:opacity-90"
@@ -87,6 +92,11 @@ export function SiteHeader() {
                 </a>
               </li>
             ))}
+            <li className="mt-2 border-t border-gold/20 pt-3">
+              <a href="/terminal" className="block py-3 text-base text-gold transition-colors hover:text-cream">
+                Terminal sign in
+              </a>
+            </li>
           </ul>
         </div>
       )}
