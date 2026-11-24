@@ -37,3 +37,5 @@ details{margin:6px 0}summary{cursor:pointer;color:var(--teal)}
 .ph h2{font:600 18px Georgia,serif;margin:2px 0 6px}.kicker{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--teal)}
 @media (max-width:1200px){.mapgrid{grid-template-columns:200px minmax(0,1fr)}.panelR{grid-column:1/-1;max-height:none}}
 @media (max-width:760px){.mapgrid{grid-template-columns:1fr}.stagewrap{order:-1}.panelL{max-height:none}}
+
+.ws a.p360{color:var(--gold)}

@@ -33,9 +33,9 @@ export async function createGlobe(host, onPick) {
     cols = pts = ptsF = null; cells = []; points = [];
     if (band < 3) { // aggregate
       const cs = CELL[band], m = new Map();
-      for (const it of all) { const k = `${it.kind}|${Math.floor(it.lon / cs)}|${Math.floor(it.lat / cs)}`; // never mix layers/units in one column let c = m.get(k); if (!c) m.set(k, (c = { items: [], sum: 0, lon: 0, lat: 0, by: {} })); c.items.push(it); c.sum += it.value ?? 0; c.lon += it.lon; c.lat += it.lat; const key = it.ref?.fuel || it.kind; c.by[key] = (c.by[key] || 0) + Math.abs(it.value ?? 1); c.color = c.color || it.color; }
+      for (const it of all) { const k = `${it.kind}|${Math.floor(it.lon / cs)}|${Math.floor(it.lat / cs)}`; /* never mix layers/units in one column */ let c = m.get(k); if (!c) m.set(k, (c = { items: [], sum: 0, lon: 0, lat: 0, by: {} })); c.items.push(it); c.sum += it.value ?? 0; c.lon += it.lon; c.lat += it.lat; const key = it.ref?.fuel || it.kind; c.by[key] = (c.by[key] || 0) + Math.abs(it.value ?? 1); c.color = c.color || it.color; }
       cells = [...m.values()].map((c) => { const n = c.items.length, dom = Object.entries(c.by).sort((a, b) => b[1] - a[1])[0][0], it = c.items.find((x) => (x.ref?.fuel || x.kind) === dom); return { ...c, kind: c.items[0].kind, lon: c.lon / n, lat: c.lat / n, color: it.color, neg: c.items[0].kind === "price" && c.sum < 0 }; });
-      const maxBy = {}; for (const c of cells) maxBy[c.kind] = Math.max(maxBy[c.kind] || 1e-9, Math.abs(c.sum)); const w = CELL[band] * D * 0.45; // each layer scaled to its own maximum
+      const maxBy = {}; for (const c of cells) maxBy[c.kind] = Math.max(maxBy[c.kind] || 1e-9, Math.abs(c.sum)); const w = CELL[band] * D * 0.45; /* each layer scaled to its own maximum */
       cols = new THREE.InstancedMesh(box, new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.92 }), Math.max(1, cells.length));
       const q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), mtx = new THREE.Matrix4(), col = new THREE.Color();
       cells.forEach((c, i) => { const n = toVec(c.lon, c.lat).normalize(); q.setFromUnitVectors(up, n); const h = Math.max(0.003, scaleVal(c.sum, maxBy[c.kind], st.log) ** 2 * 0.14 * st.extrude); mtx.compose(n.clone(), q, new THREE.Vector3(w, h, w)); cols.setMatrixAt(i, mtx); cols.setColorAt(i, col.set(c.color)); });
