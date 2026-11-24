@@ -1,0 +1,84 @@
+{
+ "dc-existing.json": {
+  "title": "IM3 Open Source Data Center Atlas \u2014 existing US data centers",
+  "publisher": "Pacific Northwest National Laboratory (IM3)",
+  "doi": "10.57931/2550666",
+  "version": "repo commit 472c679352b8fb1cfe21208bd3e269e136bb0139 2026-11-13",
+  "license": "ODbL 1.0 (derived from OpenStreetMap)",
+  "attribution": "\u00a9 OpenStreetMap contributors; IM3 Open Source Data Center Atlas (Mongird et al.)",
+  "classification": "Observed inventory (crowd-sourced OSM tags, processed by PNNL)",
+  "built": "2026-11-24T03:25:03Z",
+  "notes": "sqft = published footprint area; buildings inside a campus polygon carry its id in `campus` so totals are not double-counted. No electrical capacity is published or inferred.",
+  "fields": [
+   "id",
+   "name",
+   "operator",
+   "type",
+   "sqft",
+   "state",
+   "county",
+   "lon",
+   "lat",
+   "campus"
+  ]
+ },
+ "dc-projected.json": {
+  "title": "IM3 Projected US Data Center Locations (2035)",
+  "publisher": "PNNL (IM3), CERF \u2013 Data Centers model",
+  "doi": "10.57931/2571680",
+  "version": "v1.1 (repo commit 472c679352b8fb1cfe21208bd3e269e136bb0139 2026-11-13)",
+  "license": "CC BY 4.0",
+  "attribution": "Mongird, Burleyson, Akdemir, Vernon & Rice (2026), IM3 Projected US Data Center Locations",
+  "classification": "Modelled scenario \u2014 not announced or real projects",
+  "built": "2026-11-24T03:25:03Z",
+  "notes": "Each point is a modelled feasible hyperscale site (~1M sq ft per the atlas) in 2035 for a growth scenario (low/moderate/high/higher, from EPRI 2024 growth rates) and market-gravity weight (0\u2013100%). The authors advise against using specific locations for local planning. No IT power is included in these centroid files."
+ },
+ "plants-gppd.json": {
+  "title": "WRI Global Power Plant Database",
+  "publisher": "World Resources Institute et al.",
+  "version": "output_database, repo commit 7a91cfbb2a4e272597acbc00506d61fc1ec73b3d 2022-01-26 (v1.3.0 release, 2021; no longer updated)",
+  "license": "CC BY 4.0",
+  "attribution": "Global Energy Observatory, Google, KTH Royal Institute of Technology, Enipedia, WRI. Global Power Plant Database v1.3.0.",
+  "classification": "Historical inventory (capacity as of `capYear`, mostly 2017\u20132019)",
+  "built": "2026-11-24T03:25:03Z",
+  "notes": "Owner is a free-text field from the source and is NOT a verified corporate or ticker mapping. Generation is reported GWh for 2019 where available (US: EIA-923). Retirements after the data year are not reflected.",
+  "fields": [
+   "id",
+   "name",
+   "country",
+   "capacityMW",
+   "fuel",
+   "lon",
+   "lat",
+   "commissioningYear",
+   "owner",
+   "gen2019GWh",
+   "source",
+   "capYear"
+  ],
+  "fuelCounts": {
+   "Hydro": 7156,
+   "Solar": 10665,
+   "Gas": 3998,
+   "Other": 43,
+   "Oil": 2320,
+   "Wind": 5344,
+   "Nuclear": 195,
+   "Coal": 2330,
+   "Waste": 1068,
+   "Biomass": 1430,
+   "Wave and Tidal": 10,
+   "Petcoke": 12,
+   "Geothermal": 189,
+   "Storage": 135,
+   "Cogeneration": 41
+  }
+ },
+ "us-states.json": {
+  "title": "US state boundaries (contiguous US)",
+  "publisher": "US Census Bureau TIGER/Line 2024 (via IM3 atlas)",
+  "license": "Public domain (US Government work)",
+  "built": "2026-11-24T03:25:03Z",
+  "notes": "State outlines (line geometry as published), simplified (Douglas\u2013Peucker, 0.02\u00b0) for display only."
+ }
+}

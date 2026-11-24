@@ -1,0 +1,25 @@
+# Power 3D geospatial: methodology
+
+- **One workspace:** `/terminal/energy/power/infrastructure`, with nine modes selected in a dropdown. There is one WebGL renderer (Three.js, reused read-only from `/space/vendor`), and it is disposed when switching to the 2D view or leaving the page.
+- **Level of detail:**
+  - Globe camera distance > 2.6 Earth radii: 4° grid columns. > 1.7: 1.5°. > 1.25: 0.5°. Closer: individual assets (one Points draw call).
+  - Columns are a single InstancedMesh. Each layer is aggregated and scaled separately (units never mixed).
+  - The US 2D view (d3 + canvas, Albers USA) uses screen-space hexagons below 4× zoom and individual assets above it. This view is also the no-WebGL fallback.
+- **Modes:**
+  - **Global Energy Earth:** plants by dominant fuel in each cell, plus US data centers.
+  - **Demand & data-center landscape:** data-center footprint or count (not MW), or NYISO zonal peak load (observed).
+  - **Power Plant Atlas:** filters for fuel, capacity, country and owner text (unverified).
+  - **AI Data Center Atlas:** existing sites, plus optional modelled 2035 scenarios.
+  - **Electricity Price Landscape:** NYISO zonal DA average. Negative prices are red, there is no interpolation, and zones are placed at a representative city.
+  - **Ownership & contracts:** verified PPAs only.
+  - **Equity exposure:** ticker-driven, verified assets only.
+  - **Historical playback:** plants with commissioning year ≤ the selected year. Retirements and ownership history are absent from the source, as stated in the UI.
+  - **Future scenarios:** IM3 modelled sites, plus announced or contracted assets shown translucent, never as existing.
+- **Selection panels:**
+  - Capacity, generation and estimated capacity factor are shown separately: CF = 2019 GWh × 1000 ÷ (MW × 8,760).
+  - Undisclosed owner, ticker or IT capacity fields show as "not verified" or "not published".
+  - Links go to the spark-spread, dispatch, project-finance and company pages.
+- **Not yet built:**
+  - ISO/RTO and utility-territory polygons, county aggregation, and interconnection queues;
+  - the ownership-based portfolio map and financial-impact landscape (need EIA ownership and a price licence);
+  - synchronised equity charts in playback (needs a price licence).
