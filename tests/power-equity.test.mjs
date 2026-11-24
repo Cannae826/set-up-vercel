@@ -96,4 +96,14 @@ test("routes: new workspaces under Terminal → Energy → Power Intelligence", 
   const cfg = readFileSync(new URL("../next.config.mjs", import.meta.url), "utf8");
   for (const r of ["infrastructure", "data-center-atlas", "plant-atlas", "exposure", "equities"]) assert.ok(cfg.includes(r), r);
   assert.match(cfg, /\/terminal\/energy\/power\/equities\/:sub/);
+  assert.match(cfg, /'\/terminal\/energy\/power-360'/); assert.match(cfg, /\/terminal\/energy\/power-360\/:path\*/);
+  const term = readFileSync(new URL("../public/terminal/index.html", import.meta.url), "utf8"); assert.ok(term.includes('href="/terminal/energy/power-360"><i>360</i><span>Power 360</span>'), "Power 360 sidebar tab");
+});
+
+test("every browser module parses (guards against silent 3D fallbacks)", async () => {
+  const { spawnSync } = await import("node:child_process"), { readdirSync } = await import("node:fs");
+  for (const dir of ["power", "space", "global-macro"]) for (const f of readdirSync(new URL(`../public/${dir}/`, import.meta.url)).filter((x) => x.endsWith(".js"))) {
+    const r = spawnSync(process.execPath, ["--input-type=module", "--check"], { input: readFileSync(new URL(`../public/${dir}/${f}`, import.meta.url)) });
+    assert.equal(r.status, 0, `${dir}/${f}: ${r.stderr}`);
+  }
 });

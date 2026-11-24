@@ -13,6 +13,8 @@ const nextConfig = {
       { source: '/delta-one', destination: '/delta-one/index.html' },
       { source: '/delta-one-3d', destination: '/delta-one-3d/index.html' },
       { source: '/delta-one-3d/:page(clients|products|risk|network)', destination: '/delta-one-3d/index.html' },
+      { source: '/terminal/energy/power-360', destination: '/power/index.html' },
+      { source: '/terminal/energy/power-360/:path*', destination: '/power/index.html' },
       { source: '/terminal/energy/power', destination: '/power/index.html' },
       { source: '/terminal/energy/power/:ws(regions|generation|dispatch|congestion|storage|data-centers|trading|project-finance|risk|infrastructure|data-center-atlas|plant-atlas|exposure|equities)', destination: '/power/index.html' },
       { source: '/terminal/energy/power/equities/:sub', destination: '/power/index.html' },

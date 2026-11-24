@@ -55,8 +55,8 @@ async function loadNy() {
 }
 
 /* ---------------- workspace shell ---------------- */
-export async function mountInfra(root, preset) {
-  if (preset) st.mode = preset;
+export async function mountInfra(root, preset, view) {
+  if (preset) st.mode = preset; if (view) st.view = view;
   root.innerHTML = `<section class="card"><header><h2>Infrastructure Map</h2><span id="obsbadge"></span><span class="sp"></span>
       <div class="seg"><button data-view="globe">Global 3D</button><button data-view="us">US regional 2D</button></div>
       <select id="mode" aria-label="Visualization mode">${Object.entries(MODES).map(([k, v]) => `<option value="${k}" ${st.mode === k ? "selected" : ""}>${v}</option>`).join("")}</select>
