@@ -84,3 +84,13 @@ test("alt-data lab helpers and routes", () => {
   const app = readFileSync(new URL("../public/power/app.js", import.meta.url), "utf8"); assert.match(app, /"satellite-research"/); assert.match(app, /mountInfra\(r, null, "map"\)/);
   const infra = readFileSync(new URL("../public/power/infra.js", import.meta.url), "utf8"); assert.match(infra, /view: "map"/, "US map is the default view"); assert.match(infra, /infra-globe\.js/, "globe retained");
 });
+
+test("§87 sidebar lists every Power Intelligence workspace; Power 360 keeps its strip", () => {
+  const app = readFileSync(new URL("../public/power/app.js", import.meta.url), "utf8");
+  const ws = [...app.slice(app.indexOf("export const WS"), app.indexOf("];", app.indexOf("export const WS"))).matchAll(/\["([a-z\-\/]*)", "/g)].map((m) => m[1]);
+  const side = app.slice(app.indexOf("export const SIDEBAR"), app.indexOf("];\n", app.indexOf("export const SIDEBAR")));
+  assert.ok(ws.length >= 19);
+  for (const w of ws) assert.ok(side.includes(`["${w}", "`), `sidebar has ${w || "overview"}`);
+  for (const l of ["Market Overview", "Regional Power Markets", "Infrastructure Map", "AI Data Center Atlas", "Power Plant Atlas", "Generation & Dispatch", "LMP & Congestion", "Renewables & Storage", "Power Equity Intelligence", "Equity Screener", "Power Trading Lab", "Project Finance", "Scenario & Risk Analytics", "Catalyst Monitor", "Backtesting"]) assert.ok(side.includes(`"${l}"`), l);
+  assert.match(app, /if \(P360\) \$\("#ws"\)\.innerHTML/);
+});
