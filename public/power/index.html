@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1118">
+<meta name="robots" content="noindex, nofollow">
+<title>Power Intelligence · Simba Fund Terminal</title>
+<script>
+  // Members only, same as the other Terminal sections: the Terminal sign-in sets simba.beta.in for this tab.
+  (function () { var ok = false; try { ok = sessionStorage.getItem("simba.beta.in") === "1"; } catch (e) {} if (!ok) location.replace("/terminal"); })();
+</script>
+<link rel="stylesheet" href="/power/style.css">
+<script src="/power/vendor/d3.min.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><a href="/terminal">Simba Fund</a><span>Terminal · Energy · Power Intelligence</span></div>
+  <div class="links"><a href="/terminal">← Terminal</a></div>
+</header>
+<nav id="ws" class="ws" aria-label="Power Intelligence workspaces"></nav>
+<main id="view"><p class="loading">Loading…</p></main>
+<footer class="foot">Research and education only — no trading or execution. <b>Market observation</b> panels show published NYISO / EIA / FRED data with source, location and timestamps. <b>Simulation</b> panels are simplified models driven by assumptions you can see and change; they are never ISO prices or forecasts. Concepts inspired by N. Somani, <a href="https://www.power2026.ai/" target="_blank" rel="noopener"><i>Power 2026: Electricity Pricing in the Age of AI</i></a>; all models, charts and text here are original.</footer>
+<script type="module" src="/power/app.js"></script>
+</body>
+</html>
