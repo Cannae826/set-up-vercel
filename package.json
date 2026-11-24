@@ -11,7 +11,8 @@
     "test:global-macro": "node --no-warnings --test tests/global-macro.test.mjs",
     "test:simbagpt": "node --no-warnings --test tests/simbagpt.test.mjs",
     "test:space": "node --no-warnings --test tests/space.test.mjs",
-    "test:power": "node --no-warnings --test tests/power.test.mjs"
+    "test:power": "node --no-warnings --test tests/power.test.mjs",
+    "test:power-equity": "node --no-warnings --test tests/power-equity.test.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",

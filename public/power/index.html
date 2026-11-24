@@ -10,6 +10,9 @@
   // Members only, same as the other Terminal sections: the Terminal sign-in sets simba.beta.in for this tab.
   (function () { var ok = false; try { ok = sessionStorage.getItem("simba.beta.in") === "1"; } catch (e) {} if (!ok) location.replace("/terminal"); })();
 </script>
+<script type="importmap">
+{ "imports": { "three": "/space/vendor/three/three.module.min.js", "three/addons/": "/space/vendor/three/addons/" } }
+</script>
 <link rel="stylesheet" href="/power/style.css">
 <script src="/power/vendor/d3.min.js" defer></script>
 </head>

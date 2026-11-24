@@ -127,7 +127,7 @@ test("NYISO loader: daily CSV, then monthly ZIP fallback; failures not cached; b
 });
 test("routes: Terminal → Energy → Power Intelligence; members-only; Delta One untouched", () => {
   const cfg = readFileSync(new URL("../next.config.mjs", import.meta.url), "utf8");
-  assert.match(cfg, /'\/terminal\/energy\/power'/); assert.match(cfg, /\/terminal\/energy\/power\/:ws\(regions\|generation\|dispatch\|congestion\|storage\|data-centers\|trading\|project-finance\|risk\)/);
+  assert.match(cfg, /'\/terminal\/energy\/power'/); assert.match(cfg, /\/terminal\/energy\/power\/:ws\(regions\|generation\|dispatch\|congestion\|storage\|data-centers\|trading\|project-finance\|risk[|)]/);
   const term = readFileSync(new URL("../public/terminal/index.html", import.meta.url), "utf8");
   assert.ok(term.includes('<div class="side-h">Energy</div>') && term.includes('href="/terminal/energy/power"'));
   for (const g of ["Global Macro", "Space", "Climate", "Delta One"]) assert.ok(term.includes(`<div class="side-h">${g}</div>`), g);
