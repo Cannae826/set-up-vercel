@@ -70,3 +70,6 @@ Apache-2.0, `LICENSE` + `NOTICE`; bundled from the GitHub source with esbuild).
 ISO/RTO boundaries and utility service territories (candidate: HIFLD public layers — licence to verify); calibrated Black Marble
 VNP46 series; Landsat/HLS and Sentinel-2 dated imagery; announced-investment and corporate-exposure column metrics (need
 verified ownership data, EIA-860 Schedule 4); economic relationship arcs.
+
+## §87 Left sidebar navigation
+Power Intelligence workspaces moved from the top strip to a grouped left sidebar (Markets; Geospatial; Generation & Dispatch; Power Equity Intelligence; Trading, Finance & Risk). Collapsible to an icon rail (remembered per browser; default rail on phones), groups expandable and remembered, independently scrollable, current workspace highlighted. Base-map / view switches do not navigate, so the selected workspace is kept. Power 360 and other Terminal modules keep their existing navigation.

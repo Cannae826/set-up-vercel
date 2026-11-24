@@ -54,3 +54,19 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:10px 0}
 .cmpnote{padding:5px 8px;font-size:11px;background:#0B1220;border-top:1px solid #273449;max-height:64px;overflow:auto}
 .satgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:10px}@media (max-width:860px){.satgrid{grid-template-columns:1fr}.mlleg{max-width:calc(100% - 16px);bottom:34px}.cmpl{max-width:44%;font-size:10px}}
 @media (max-width:860px){.mlleg .muted{display:none}.mltools{right:52px}.mltools button{font-size:11px;padding:3px 6px}}
+/* §87 Power Intelligence left sidebar (Power 360 keeps the horizontal strip) */
+body.has-side{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr auto;min-height:100vh}
+body.has-side>.top{grid-column:1/-1}body.has-side>#ws{grid-column:1;grid-row:2/4}body.has-side>main{grid-column:2;width:100%}body.has-side>.foot{grid-column:2;width:100%}
+.pside{position:sticky;top:0;align-self:start;height:100vh;width:232px;display:flex;flex-direction:column;background:#081018;border-right:1px solid var(--line);transition:width .18s ease;z-index:20}
+.sidetog{display:flex;align-items:center;gap:8px;margin:8px;padding:6px 8px;background:var(--bg2);border-color:var(--line);color:var(--mute);font-size:12px;text-align:left}.sidetog b{font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden}
+.sidescroll{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 6px 8px}
+.sgrp{margin:2px 0}.sgrp summary{list-style:none;cursor:pointer;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);padding:9px 8px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sgrp summary::-webkit-details-marker{display:none}.sgrp summary::after{content:"▾";float:right;transition:transform .15s}.sgrp:not([open]) summary::after{transform:rotate(-90deg)}
+.pside a{display:flex;align-items:center;gap:9px;padding:6px 8px;margin:1px 0;border-radius:6px;color:var(--mute);text-decoration:none;font-size:13px;white-space:nowrap}.pside a:hover{color:var(--text);background:var(--bg2)}
+.pside a i{flex:none;display:inline-grid;place-items:center;width:30px;height:22px;border-radius:5px;background:var(--bg3);border:1px solid var(--line);font:600 9.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;font-style:normal;letter-spacing:.02em;color:#a9b8c0}
+.pside a span{overflow:hidden;text-overflow:ellipsis}
+.pside a[aria-current=true]{color:var(--text);background:var(--bg3);box-shadow:inset 3px 0 0 var(--teal)}.pside a[aria-current=true] i{border-color:var(--teal);color:var(--text)}
+.sidefoot{border-top:1px solid var(--line);padding:6px}
+body.side-rail .pside{width:58px}body.side-rail .pside a span,body.side-rail .sidetog b{display:none}body.side-rail .pside a{justify-content:center;padding:6px 2px}body.side-rail .sidetog{justify-content:center}
+body.side-rail .sgrp summary{font-size:0;padding:6px 0 2px;border-top:1px solid var(--line);margin-top:4px}body.side-rail .sgrp summary::after{display:none}body.side-rail .sgrp:first-child summary{border-top:0}body.side-rail .sgrp summary{pointer-events:none}
+@media (max-width:760px){body.has-side:not(.side-rail) .pside{position:fixed;left:0;top:0;box-shadow:8px 0 24px rgba(0,0,0,.5)}body.has-side>main,body.has-side>.foot{min-width:0}}
+.sidech::before{content:"«";font-size:15px;line-height:1}body.side-rail .sidech::before{content:"»"}
