@@ -1,0 +1,139 @@
+// @ts-check
+/* AI Data Center Economics, Power Trading Lab, Project Finance, Scenario & Risk. */
+import { breakevenPrice, consumerHedge, darkSpread, dataCenter, dispatch, ftrPayoff, generatorHedge, heatRateCall, projectFinance, sparkSpread, stats, varEs, virtualPnl } from "./models.js";
+import { scenarioFleet } from "./sim.js";
+import { $, PAL, S, ZONES, api, badge, bars, bind, esc, f, field, fx, kv, lineChart, note, nyYesterday, src, unavailable, when, ymd } from "./ui.js";
+
+/* ---------------- AI data center economics ---------------- */
+const PROC = [
+  ["Grid-connected (wholesale index + adders)", 60, 8], ["Behind-the-meter gas", 55, 4], ["Long-term PPA (fixed price)", 70, 6], ["Renewables + storage (firmed)", 85, 5], ["Hybrid (50% PPA / 50% grid)", 65, 7],
+];
+/** Publicly announced projects — verified against cited sources; announcements are not completions. */
+export const PROJECTS = [
+  { name: "Homer City Energy Campus", developer: "Homer City Redevelopment / Homer City Generation, L.P. (equity led by Knighthead Capital Management); construction partner Kiewit Power Constructors", region: "Indiana County, Pennsylvania — PJM (Utility Dive reports interconnection with PJM and NYISO)", tech: "Natural-gas-fired generation (seven GE Vernova 7HA.02 turbines ordered) for a data center campus", capacity: "Up to 4.5 GW (April 2025 announcement); up to 4.4 GW (November 2025 air-permit release)", capex: "$10 billion (April 2025 announcement)", stage: "Under construction — vertical construction began April 2026 (June 2026 release); PA DEP air permit issued (Nov 2025)", cod: "Power generation expected in 2027 (sponsor statements)", tenants: "None named in sponsor releases", sources: [["Utility Dive, 3 Apr 2025", "https://www.utilitydive.com/news/homer-city-gas-fired-power-station-data-center-firstenergy/744332/"], ["Business Wire, 20 Nov 2025", "https://www.businesswire.com/news/home/20251120696816/en"], ["Business Wire, 2 Jun 2026", "https://www.businesswire.com/news/home/20260602762299/en/"]], verified: "2026-11-23" },
+];
+export async function mountDataCenters(root) {
+  root.innerHTML = `<section class="card"><header><h2>AI data center electricity calculator</h2>${badge("sim")}</header><div class="side"><div id="dc-in">
+      ${field("itMW", "IT capacity", 100, 1, 2000, 1, "MW", "Critical IT load capacity, not total facility capacity")}${field("util", "Average IT utilisation", 80, 10, 100, 1, "%")}${field("pue", "PUE", 1.25, 1.0, 2.0, 0.01, "facility ÷ IT")}${field("hours", "Operating hours", 8760, 0, 8784, 24, "h/yr")}
+      <h3>Delivered cost assumptions (hypothetical)</h3>${field("price", "Energy price", 60, -20, 300, 1, "$/MWh")}${field("transmission", "Transmission & delivery", 8, 0, 60, 0.5, "$/MWh")}${field("demandKwMonth", "Demand charges", 5, 0, 40, 0.5, "$/kW-month")}${field("capacityMwDay", "Capacity charges", 100, 0, 600, 5, "$/MW-day")}${field("backupKwYr", "Backup power", 25, 0, 150, 1, "$/kW-yr")}</div>
+      <div><div class="formula">Facility peak demand = IT capacity × PUE · Average facility demand = IT × utilisation × PUE · Annual MWh = average demand × hours</div><div id="dc-k" class="kpis"></div><div id="dc-bars"></div></div></div></section>
+    <section class="card"><header><h2>Procurement comparison</h2>${badge("hyp")}</header>${note("Enter your own price assumptions for each structure; values shown are placeholders to edit, not market quotes. Cost uses the energy volume from the calculator above.")}<div class="tscroll"><table class="t" id="proc"><thead><tr><th>Structure</th><th>Energy price $/MWh</th><th>Delivery adders $/MWh</th><th>Delivered $/MWh</th><th>Annual cost</th></tr></thead><tbody>${PROC.map(([n, p, a], i) => `<tr><td>${esc(n)}</td><td><input type="number" data-p="${i}" value="${p}" step="1"></td><td><input type="number" data-a="${i}" value="${a}" step="0.5"></td><td data-d="${i}"></td><td data-c="${i}"></td></tr>`).join("")}</tbody></table></div>
+      ${note("Not modelled: PPA shape/basis risk, gas supply and pipeline costs for behind-the-meter, interconnection timelines, curtailment and firming costs. These dominate real procurement decisions.")}</section>
+    <section class="card"><header><h2>Regional comparison — NYISO zones</h2>${badge("obs")}</header><div id="reg"><p class="loading">Loading 7 days of NYISO day-ahead prices…</p></div></section>
+    <section class="card"><header><h2>Power project monitor</h2><span class="badge hyp">Public announcements</span></header>
+      ${note("Only publicly announced projects with cited sources. Announced capacity and CAPEX are sponsor statements, not completed facts; no tenants are inferred.")}
+      ${PROJECTS.map((p) => `<h3>${esc(p.name)}</h3>${kv([["Developer", esc(p.developer)], ["Region", esc(p.region)], ["Technology", esc(p.tech)], ["Announced capacity", esc(p.capacity)], ["Announced CAPEX", esc(p.capex)], ["Development stage", esc(p.stage)], ["Expected COD", esc(p.cod)], ["Anchor tenants", esc(p.tenants)], ["Sources", p.sources.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(" · ")], ["Last verified", esc(p.verified)]])}`).join("")}
+      ${note("Public data cannot certify a site as development-ready (interconnection, permits, water, gas supply and offtake all require diligence).")}</section>`;
+  let mwh = 0;
+  const proc = () => PROC.forEach((_, i) => { const p = Number(/** @type {any} */ (root.querySelector(`[data-p="${i}"]`)).value), a = Number(/** @type {any} */ (root.querySelector(`[data-a="${i}"]`)).value); root.querySelector(`[data-d="${i}"]`).textContent = f(p + a, "", 2); root.querySelector(`[data-c="${i}"]`).textContent = f((p + a) * mwh, "$"); });
+  $("#proc").addEventListener("input", proc);
+  bind($("#dc-in"), (v) => {
+    const d = dataCenter({ ...v, util: v.util / 100 }); mwh = d.mwh;
+    $("#dc-k").innerHTML = `<div><span>Facility peak demand</span><b>${f(d.peakMW, "", 1)}</b><small>MW (IT ${v.itMW} MW × PUE ${v.pue})</small></div><div><span>Average facility demand</span><b>${f(d.avgMW, "", 1)}</b><small>MW</small></div><div><span>Annual consumption</span><b>${f(d.mwh, "", 0)}</b><small>MWh</small></div>
+      <div><span>Annual electricity expense</span><b>${f(d.total, "$")}</b><small>all components</small></div><div><span>Delivered power cost</span><b>${f(d.delivered, "", 2)}</b><small>$/MWh</small></div><div><span>Sensitivity</span><b>${f(d.perDollar, "$")}</b><small>per +$1/MWh energy price</small></div>`;
+    bars($("#dc-bars"), [{ label: "Energy", value: d.energy, color: PAL[0] }, { label: "Transmission", value: d.transmission, color: PAL[2] }, { label: "Demand charges", value: d.demandCharges, color: PAL[1] }, { label: "Capacity", value: d.capacity, color: PAL[4] }, { label: "Backup", value: d.backup, color: PAL[3] }], { yFmt: (x) => `$${(x / 1e6).toFixed(0)}m`, fmt: (x) => f(x, "$") });
+    proc();
+  });
+  const dates = Array.from({ length: 7 }, (_, i) => new Date(Date.parse(nyYesterday()) - i * 86400000).toISOString().slice(0, 10));
+  const res = await Promise.all(dates.map((d) => api(`nyiso?kind=da&date=${ymd(d)}`))), ok = res.filter((r) => r.ok);
+  if (!ok.length) { $("#reg").innerHTML = unavailable("NYISO day-ahead prices", res[0]?.err); return; }
+  const rows = ZONES.map(([z, l]) => { const xs = ok.flatMap((r) => r.ok.records.filter((x) => x.loc === z).map((x) => x.lbmp)), s = stats(xs); return { z, l, s }; }).sort((a, b) => (a.s?.mean ?? 1e9) - (b.s?.mean ?? 1e9));
+  $("#reg").innerHTML = `<div class="tscroll"><table class="t"><thead><tr><th>Zone</th><th>Avg DA $/MWh</th><th>St. dev.</th><th>Min</th><th>Max</th><th>Negative hours</th><th>Energy cost of this load at avg price</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(r.l)}</td><td>${f(r.s?.mean, "", 2)}</td><td>${f(r.s?.sd, "", 2)}</td><td>${f(r.s?.min, "", 2)}</td><td>${f(r.s?.max, "", 2)}</td><td>${r.s?.negatives ?? "—"}</td><td>${r.s ? f(r.s.mean * mwh, "$") : "—"}</td></tr>`).join("")}</tbody></table></div>
+    ${src(`NYISO DAM zonal LBMP, ${ok.length} of 7 days (${dates.at(-1)} to ${dates[0]}); hourly simple averages, not load-weighted. Wholesale energy only — retail rates, delivery charges, interconnection queues, water and incentives are not yet integrated. Retrieved ${when(ok[0].ok.retrieved)}.`)}`;
+}
+
+/* ---------------- Power trading lab ---------------- */
+const card = (title, body, why) => `<section class="card"><header><h2>${title}</h2>${badge("hyp")}</header>${body}<details><summary>Exposure, settlement and residual risks</summary>${note(why)}</details></section>`;
+export async function mountTrading(root) {
+  root.innerHTML = `<p class="note">Educational payoff calculators using hypothetical prices you enter — no execution, no live forward curves. Historical spreads below use published observations only.</p>
+    <div class="grid2">
+    ${card("Spark, dark, calendar and basis spreads", `<div id="t-sp">${field("power", "Power price", 55, -50, 300, 0.5, "$/MWh")}${field("gas", "Gas price", 3.5, 0, 20, 0.05, "$/MMBtu")}${field("hr", "Heat rate", 7, 5, 14, 0.1, "MMBtu/MWh")}${field("coal", "Coal price", 2.2, 0, 8, 0.05, "$/MMBtu")}${field("chr", "Coal heat rate", 10.2, 8, 13, 0.1, "MMBtu/MWh")}${field("f1", "Front-month forward", 62, -50, 300, 0.5, "$/MWh")}${field("f2", "Next-month forward", 55, -50, 300, 0.5, "$/MWh")}${field("node", "Nodal price", 58, -50, 300, 0.5, "$/MWh")}</div><div id="t-sp-o"></div>`,
+      "Spark spread is the margin per MWh of a gas plant before VOM and carbon (long power, short gas × heat rate). Dark spread is the coal equivalent. Calendar spread = front − next contract; basis = node − hub. Residual risks: plant availability, heat-rate deviation, delivery-point basis between gas hub and plant, and timing mismatch between gas day and power day.")}
+    ${card("Day-ahead vs real-time (virtual bids)", `<div id="t-v">${field("q", "Quantity", 50, 0, 500, 1, "MW for 1 h")}${field("da", "Day-ahead price", 45, -50, 500, 0.5, "$/MWh")}${field("rt", "Real-time price", 38, -50, 500, 0.5, "$/MWh")}</div><div id="t-v-o"></div>`,
+      "An INC (virtual supply) sells at the DA price and buys back at RT: P&L = Q × (DA − RT). A DEC (virtual demand) is the reverse: Q × (RT − DA). Settlement is at the same node in both markets. Risks: RT price spikes, uplift charges and ISO-specific virtual-trading rules.")}
+    ${card("Heat-rate call option", `<div id="t-h">${field("gas", "Gas price at expiry", 3.5, 0, 20, 0.05, "$/MMBtu")}${field("khr", "Strike heat rate", 9, 5, 15, 0.1, "MMBtu/MWh")}${field("adder", "Strike adder (e.g. VOM)", 3, 0, 20, 0.5, "$/MWh")}${field("mw", "Notional", 100, 1, 1000, 1, "MW × 16 on-peak h")}</div><div id="t-h-o"></div>`,
+      "Payoff per MWh = max(P − K_HR × G − adder, 0): the right to buy power at a strike indexed to gas, approximating a peaker's option to run. Premium and volatility modelling are not included (payoff at expiry only). Risks: correlation between power and gas, physical vs financial settlement, delivery location.")}
+    ${card("Financial transmission right (FTR)", `<div id="t-f">${field("mw", "FTR quantity", 50, 1, 500, 1, "MW")}${field("sink", "Sink congestion component", 12, -100, 200, 0.5, "$/MWh")}${field("srcp", "Source congestion component", 2, -100, 200, 0.5, "$/MWh")}${field("hours", "Hours", 16, 1, 744, 1, "h")}</div><div id="t-f-o"></div>`,
+      "An obligation FTR pays MW × (sink − source) congestion price per hour — negative when congestion reverses. Most ISOs settle FTRs on day-ahead congestion components; NYISO calls them TCCs. Risks: reversal of congestion direction, auction price paid, revenue inadequacy / underfunding.")}
+    ${card("Consumer hedge (long hub forward)", `<div id="t-c">${field("expected", "Expected demand", 1000, 0, 5000, 10, "MWh")}${field("actual", "Actual demand", 1100, 0, 5000, 10, "MWh")}${field("hedgeVol", "Hedge volume", 1000, 0, 5000, 10, "MWh")}${field("fwd", "Forward price", 55, -50, 300, 0.5, "$/MWh")}${field("da", "Hub day-ahead price", 70, -50, 500, 0.5, "$/MWh")}${field("rt", "Hub real-time price", 90, -50, 500, 0.5, "$/MWh")}${field("basis", "Local basis (node − hub)", 5, -50, 100, 0.5, "$/MWh")}</div><div id="t-c-o"></div>`,
+      "The consumer buys expected volume at nodal DA and deviations at nodal RT. A long forward settled against hub DA pays volume × (DA − F). It removes hub price risk on the hedged volume only: volume error settles at RT and the node−hub basis remains unhedged.")}
+    ${card("Generator hedge (short power, long gas)", `<div id="t-g">${field("q", "Power sold forward", 1000, 0, 10000, 10, "MWh")}${field("heatRate", "Heat rate (hedge ratio)", 7, 5, 14, 0.1, "MMBtu/MWh")}${field("fwdPower", "Power forward", 55, -50, 300, 0.5, "$/MWh")}${field("fwdGas", "Gas forward", 3.5, 0, 20, 0.05, "$/MMBtu")}${field("power", "Spot power at delivery", 40, -50, 500, 0.5, "$/MWh")}${field("gas", "Spot gas at delivery", 4.5, 0, 20, 0.05, "$/MMBtu")}</div><div id="t-g-o"></div>`,
+      "Selling Q MWh of power forward and buying Q × HR MMBtu of gas forward locks the spark spread (F_power − HR × F_gas) — the heat rate is the gas hedge ratio. Residual risks: the plant's actual heat rate and availability, gas delivery basis, and running when spot spreads are negative.")}
+    </div>
+    <section class="card"><header><h2>Historical spark spread — NYISO zone vs Henry Hub</h2>${badge("obs")}<span class="sp"></span><label>Heat rate <input type="number" id="hhr" value="7" step="0.1" min="5" max="14" style="width:80px"> MMBtu/MWh</label></header><div id="t-hist"><p class="loading">Loading…</p></div></section>`;
+  bind($("#t-sp"), (v) => { $("#t-sp-o").innerHTML = kv([["Gross spark spread", `${f(sparkSpread(v.power, v.hr, v.gas), "$/MWh", 2)}`], ["Dark spread", f(darkSpread(v.power, v.chr, v.coal), "$/MWh", 2)], ["Calendar spread (front − next)", f(v.f1 - v.f2, "$/MWh", 2)], ["Locational basis (node − hub)", f(v.node - v.power, "$/MWh", 2)], ["Break-even power price (fuel only)", f(v.hr * v.gas, "$/MWh", 2)]]); });
+  bind($("#t-v"), (v) => { $("#t-v-o").innerHTML = kv([["INC (virtual supply) P&L", f(virtualPnl("inc", v.q, v.da, v.rt), "$", 2)], ["DEC (virtual demand) P&L", f(virtualPnl("dec", v.q, v.da, v.rt), "$", 2)], ["DA − RT spread", f(v.da - v.rt, "$/MWh", 2)]]); });
+  bind($("#t-h"), (v) => {
+    const pts = Array.from({ length: 61 }, (_, i) => i * 2.5).map((p) => [p, heatRateCall(p, v.gas, v.khr, v.adder)]);
+    $("#t-h-o").innerHTML = `${kv([["Strike in $/MWh", f(v.khr * v.gas + v.adder, "$/MWh", 2)], ["Payoff at $60/MWh", f(heatRateCall(60, v.gas, v.khr, v.adder) * v.mw * 16, "$")]])}<div id="t-h-c"></div>`;
+    lineChart($("#t-h-c"), { height: 170, series: [{ label: "Payoff per MWh at expiry", color: PAL[1], data: pts }], fmtX: (x) => `power $${x}/MWh`, fmtY: (y) => `$${y.toFixed(2)}`, yFmt: (y) => `$${y}`, legend: false });
+  });
+  bind($("#t-f"), (v) => { $("#t-f-o").innerHTML = kv([["FTR payoff", f(ftrPayoff(v.mw, v.sink, v.srcp, v.hours), "$", 2)], ["Per MW-hour", f(v.sink - v.srcp, "$/MWh", 2)]]); });
+  bind($("#t-c"), (v) => { const h = consumerHedge(v), u = consumerHedge({ ...v, hedgeVol: 0 }); $("#t-c-o").innerHTML = kv([["Physical electricity expense", f(h.physical, "$")], ["Financial hedge payoff", `<span class="${h.payoff >= 0 ? "pos" : "neg"}">${f(h.payoff, "$")}</span>`], ["Effective cost — hedged", `${f(h.effective, "$")} (${f(h.effectivePerMWh, "$/MWh", 2)})`], ["Effective cost — unhedged", `${f(u.effective, "$")} (${f(u.effectivePerMWh, "$/MWh", 2)})`], ["Residual volume exposure", f(h.residualVol, "MWh", 0)], ["Basis exposure (actual × basis)", f(h.basisExposure, "$")]]); });
+  bind($("#t-g"), (v) => { const g = generatorHedge(v); $("#t-g-o").innerHTML = kv([["Gas bought forward", `${f(g.gasQty, "MMBtu", 0)} (ratio ${v.heatRate} MMBtu/MWh)`], ["Spot spark margin", f(g.spotMargin, "$")], ["Hedge P&L", f(g.hedgePnl, "$")], ["Locked margin", `${f(g.locked, "$")} = ${f(g.lockedPerMWh, "$/MWh", 2)}`]]); });
+  const [h, gas] = await Promise.all([api(`nyiso-history?zone=${encodeURIComponent(S.zone)}&days=30`), api("henry-hub")]);
+  const draw = () => {
+    if (h.err || gas.err) { $("#t-hist").innerHTML = unavailable(h.err ? "NYISO history" : "Henry Hub", h.err || gas.err); return; }
+    const hr = Number(/** @type {any} */ ($("#hhr")).value) || 7, gm = new Map(gas.ok.data);
+    const pts = h.ok.days.map((d) => { const iso = `${d.date.slice(0, 4)}-${d.date.slice(4, 6)}-${d.date.slice(6)}`, g = gm.get(iso); const avg = d.hours.reduce((a, x) => a + x[1], 0) / d.hours.length; return [Date.parse(iso), g == null ? null : avg - hr * g, avg, g]; });
+    const matched = pts.filter((p) => p[1] != null);
+    lineChart($("#t-hist"), { time: true, zero: true, series: [{ label: `Spark spread @ ${hr} MMBtu/MWh`, color: PAL[1], data: pts.map((p) => [p[0], p[1]]) }, { label: `DA daily average, ${S.zone}`, color: PAL[2], dash: true, data: pts.map((p) => [p[0], p[2]]) }], fmtX: (t) => new Date(t).toISOString().slice(0, 10), fmtY: (v) => `$${v.toFixed(2)}/MWh`, yFmt: (v) => `$${v}`, yLabel: "$/MWh" });
+    $("#t-hist").insertAdjacentHTML("beforeend", src(`Spread = NYISO DAM zonal daily simple average (${esc(S.zone)}) − heat rate × Henry Hub spot (EIA via FRED) for the same calendar date; ${matched.length} of ${pts.length} days have both (Henry Hub has no weekend/holiday prints — those days are left blank, not filled). <b>Mismatch disclosed:</b> Henry Hub is Louisiana spot gas, not New York delivered gas (e.g. Transco Zone 6 NY, not freely available); gas-day and power-day boundaries differ. Treat as an indicator, not a plant margin.`));
+  };
+  $("#hhr").addEventListener("input", draw); draw();
+}
+
+/* ---------------- Project finance ---------------- */
+const PF_FIELDS = `${field("capex", "Construction CAPEX", 1000, 50, 10000, 10, "$m")}${field("buildYears", "Construction period", 3, 1, 6, 1, "years")}${field("debtPct", "Debt share", 60, 0, 90, 1, "%")}${field("rate", "Interest rate", 6.5, 0, 15, 0.1, "%")}${field("tenor", "Debt tenor", 18, 1, 30, 1, "years")}
+  <label class="fld"><span>Amortisation</span><select data-k="amort"><option value="annuity">Level payment (annuity)</option><option value="straight">Straight-line principal</option></select></label>
+  ${field("capMW", "Capacity", 1000, 10, 5000, 10, "MW")}${field("cf", "Capacity factor", 60, 1, 100, 1, "%")}${field("ppaPrice", "PPA price", 65, 0, 300, 0.5, "$/MWh")}${field("ppaYears", "PPA duration", 15, 0, 40, 1, "years")}${field("merchantPrice", "Merchant price after PPA", 50, 0, 300, 0.5, "$/MWh")}
+  ${field("fuelMWh", "Fuel cost", 24, 0, 150, 0.5, "$/MWh (e.g. HR × gas)")}${field("vom", "Variable O&M", 2.5, 0, 30, 0.1, "$/MWh")}${field("fixedKwYr", "Fixed O&M", 15, 0, 100, 0.5, "$/kW-yr")}${field("maintCapex", "Maintenance CAPEX", 10, 0, 200, 1, "$m/yr")}${field("tax", "Tax rate", 21, 0, 40, 1, "%")}${field("life", "Operating life", 25, 5, 40, 1, "years")}${field("discount", "Discount rate", 8, 0, 20, 0.1, "%")}`;
+export const pfParams = (v) => ({ ...v, capex: v.capex * 1e6, debtPct: v.debtPct / 100, rate: v.rate / 100, cf: v.cf / 100, maintCapex: v.maintCapex * 1e6, tax: v.tax / 100, discount: v.discount / 100 });
+export async function mountFinance(root) {
+  root.innerHTML = `<section class="card"><header><h2>Power plant project finance</h2>${badge("sim")}</header><div class="side"><div id="pf-in">${PF_FIELDS}</div>
+    <div><div id="pf-k" class="kpis"></div><div id="pf-c"></div><div id="pf-d"></div><details><summary>Annual cash-flow table</summary><div class="tscroll" id="pf-t"></div></details>
+    <div class="formula">Project CF = −CAPEX (build) · EBITDA − unlevered tax − maintenance CAPEX (operate). Equity CF = −equity share of CAPEX · CFADS − debt service. DSCR = CFADS ÷ debt service. Project IRR uses project CFs only.</div>
+    ${note("Interest during construction accrues on the opening balance plus half of each year's draw and is capitalised into debt and depreciable cost. Tax: straight-line depreciation over the operating life, no loss carry-forward, no tax credits. Annual periods, end-of-year discounting from the start of construction. Assumptions are hypothetical defaults.")}</div></div></section>`;
+  bind($("#pf-in"), (v) => {
+    const p = pfParams(v), r = projectFinance(p), be = breakevenPrice(p), M = (x) => f(x, "$");
+    $("#pf-k").innerHTML = `<div><span>Project NPV @ ${v.discount}%</span><b class="${r.projectNPV < 0 ? "neg" : "pos"}">${M(r.projectNPV)}</b></div><div><span>Project IRR</span><b>${r.projectIRR == null ? "n/a" : f(r.projectIRR, "%", 1)}</b><small>unlevered</small></div><div><span>Equity IRR</span><b>${r.equityIRR == null ? "n/a" : f(r.equityIRR, "%", 1)}</b><small>levered</small></div>
+      <div><span>Min / avg DSCR</span><b class="${r.minDSCR != null && r.minDSCR < 1.2 ? "warn" : ""}">${fx(r.minDSCR, 2)} / ${fx(r.avgDSCR, 2)}</b></div><div><span>Break-even power price</span><b>${be == null ? "n/a" : f(be, "", 2)}</b><small>$/MWh flat, NPV = 0</small></div><div><span>Interest during construction</span><b>${M(r.idc)}</b><small>debt at COD ${M(r.debtAtCod)}</small></div><div><span>Annual generation</span><b>${f(r.mwh, "", 0)}</b><small>MWh</small></div>`;
+    const yrs = r.rows.map((x) => x.year);
+    lineChart($("#pf-c"), { height: 230, series: [{ label: "Project cash flow ($m)", color: PAL[0], step: true, data: yrs.map((y, i) => [y, r.projCF[i] / 1e6]) }, { label: "Equity cash flow ($m)", color: PAL[1], step: true, data: yrs.map((y, i) => [y, r.eqCF[i] / 1e6]) }], zero: true, fmtX: (y) => `Year ${y}`, fmtY: (v) => `$${v.toFixed(1)}m`, yFmt: (v) => `$${v}m` });
+    const ds = r.rows.filter((x) => x.dscr != null);
+    lineChart($("#pf-d"), { height: 160, series: [{ label: "DSCR", color: PAL[2], data: ds.map((x) => [x.year, x.dscr]) }, { label: "1.0×", color: PAL[3], dash: true, data: ds.map((x) => [x.year, 1]) }], fmtX: (y) => `Year ${y}`, fmtY: (v) => `${v.toFixed(2)}×`, yFmt: (v) => `${v}×` });
+    $("#pf-t").innerHTML = `<table class="t"><thead><tr><th>Year</th><th>Phase</th><th>Price</th><th>Revenue</th><th>Opex</th><th>EBITDA</th><th>Interest</th><th>Principal</th><th>Tax</th><th>CFADS</th><th>DSCR</th><th>Project CF</th><th>Equity CF</th></tr></thead><tbody>${r.rows.map((x, i) => `<tr><td>${x.year}</td><td>${x.phase}</td><td>${x.price ?? "—"}</td><td>${M(x.revenue)}</td><td>${M(x.opex)}</td><td>${M(x.ebitda)}</td><td>${M(x.interest ?? x.idc)}</td><td>${M(x.principal)}</td><td>${M(x.taxL)}</td><td>${M(x.cfads)}</td><td>${fx(x.dscr, 2)}</td><td>${M(r.projCF[i])}</td><td>${M(r.eqCF[i])}</td></tr>`).join("")}</tbody></table>`;
+  });
+}
+
+/* ---------------- Scenario & risk ---------------- */
+const BASE = { demand: 22000, imports: 1500, gas: 3.5, coal: 2.2, carbon: 0, renew: 100, genAvail: 100 };
+const DC = { itMW: 100, util: 0.8, pue: 1.25, hours: 8760, transmission: 8, demandKwMonth: 5, capacityMwDay: 100, backupKwYr: 25 };
+const PF = { capex: 1000, buildYears: 3, debtPct: 60, rate: 6.5, tenor: 18, amort: "annuity", capMW: 1000, cf: 60, ppaPrice: 65, ppaYears: 15, merchantPrice: 50, fuelMWh: 24, vom: 2.5, fixedKwYr: 15, maintCapex: 10, tax: 21, life: 25, discount: 8 };
+const SCEN = [
+  ["Base case", {}], ["Gas price +50%", { gas: 1.5 }], ["Demand +10%", { demand: 1.1 }], ["Renewable output −50%", { renew: 0.5 }], ["Thermal availability −15%", { genAvail: 0.85 }], ["Carbon price $50/t", { carbon: 50 }],
+  ["Interest rate +200 bp", { rate: 2 }], ["Construction cost +25%", { capex: 1.25 }], ["COD delayed 1 year", { buildYears: 1 }], ["PPA counterparty stops paying (merchant from year 1)", { ppaYears: 0 }],
+];
+export async function mountRisk(root) {
+  root.innerHTML = `<section class="card"><header><h2>Stress scenarios</h2>${badge("sim")}</header>${note("Each scenario shocks the baseline assumptions of the dispatch model, the data-center calculator (energy priced at the modelled clearing price) and the project-finance model (fuel cost tied to the gas price at 7 MMBtu/MWh). Baselines are the hypothetical defaults from those workspaces.")}<div class="tscroll" id="r-t"></div></section>
+    <section class="card"><header><h2>Historical simulation — NYISO day-ahead</h2>${badge("obs")}<span class="sp"></span><label>Flat load <input type="number" id="q" value="100" min="1" max="5000" step="1" style="width:90px"> MW</label></header><div id="r-h"><p class="loading">Loading 30 days…</p></div></section>`;
+  const rows = SCEN.map(([name, s]) => {
+    const v = { ...BASE, demand: BASE.demand * (s.demand || 1), gas: BASE.gas * (s.gas || 1), renew: BASE.renew * (s.renew || 1), genAvail: BASE.genAvail * (s.genAvail || 1), carbon: s.carbon ?? BASE.carbon };
+    const d = dispatch(scenarioFleet(v), v.demand, v.imports), ccMargin = d.price == null ? null : d.price - (7 * v.gas + 2.5 + 7 * 0.0531 * v.carbon);
+    const dc = d.price == null ? null : dataCenter({ ...DC, price: d.price }).total;
+    const pf = projectFinance(pfParams({ ...PF, fuelMWh: 7 * v.gas + 7 * 0.0531 * v.carbon, rate: PF.rate + (s.rate || 0), capex: PF.capex * (s.capex || 1), buildYears: PF.buildYears + (s.buildYears || 0), ppaYears: s.ppaYears ?? PF.ppaYears }));
+    return { name, price: d.price, unserved: d.unserved, ccMargin, dc, ...pf };
+  });
+  $("#r-t").innerHTML = `<table class="t"><thead><tr><th>Scenario</th><th>Modelled price $/MWh</th><th>CCGT margin $/MWh</th><th>Data-center electricity $/yr</th><th>Year-1 CFADS</th><th>Min DSCR</th><th>Project NPV</th><th>Project IRR</th><th>Equity IRR</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(r.name)}</td><td>${r.price == null ? `<span class="warn">shortage (${f(r.unserved, "MW", 0)})</span>` : f(r.price, "", 2)}</td><td>${f(r.ccMargin, "", 2)}</td><td>${f(r.dc, "$")}</td><td>${f(r.rows.find((x) => x.phase === "operate")?.cfads, "$")}</td><td class="${r.minDSCR != null && r.minDSCR < 1 ? "neg" : ""}">${fx(r.minDSCR, 2)}</td><td class="${r.projectNPV < 0 ? "neg" : ""}">${f(r.projectNPV, "$")}</td><td>${r.projectIRR == null ? "n/a" : f(r.projectIRR, "%", 1)}</td><td>${r.equityIRR == null ? "n/a" : f(r.equityIRR, "%", 1)}</td></tr>`).join("")}</tbody></table>`;
+  const h = await api(`nyiso-history?zone=${encodeURIComponent(S.zone)}&days=30`);
+  const draw = () => {
+    if (h.err) { $("#r-h").innerHTML = unavailable("NYISO history", h.err); return; }
+    const q = Number(/** @type {any} */ ($("#q")).value) || 100, costs = h.ok.days.map((d) => q * d.hours.reduce((a, x) => a + x[1], 0)), s = stats(costs), hourly = stats(h.ok.days.flatMap((d) => d.hours.map((x) => x[1])));
+    const loss = costs.map((c) => c - (s?.mean || 0)), v = varEs(loss, 0.95);
+    $("#r-h").innerHTML = `${kv([["Days observed", s?.n ?? 0], ["Mean daily energy cost", f(s?.mean, "$")], ["Worst day", f(s?.max, "$")], ["Cost-at-risk 95% (vs mean)", v ? f(v.var, "$") : "—"], ["Expected shortfall 95%", v ? f(v.es, "$") : "—"], ["Hourly prices: min / max", hourly ? `${f(hourly.min, "", 2)} / ${f(hourly.max, "", 2)} $/MWh` : "—"], ["Negative hours", hourly?.negatives ?? "—"], ["Skewness (hourly)", f(hourly?.skew, "", 2)]])}<div id="r-c"></div>
+      ${note(`Empirical (historical-simulation) measures from ${s?.n ?? 0} observed days — no normal-distribution assumption; negative prices are kept. With about a month of data the 95% tail rests on one or two days, so treat these as illustrations, not risk limits. Seasonality and extreme winter/summer events are not represented by one month.`)}
+      ${src(`NYISO DAM zonal LBMP, ${esc(S.zone)}; cost = flat ${q} MW × sum of 24 hourly DA prices per day; retrieved ${when(h.ok.retrieved)}.`)}`;
+    bars($("#r-c"), h.ok.days.map((d, i) => ({ label: `${d.date.slice(4, 6)}/${d.date.slice(6)}`, value: costs[i], color: v && loss[i] >= v.var ? PAL[3] : PAL[0] })), { yFmt: (x) => `$${(x / 1e3).toFixed(0)}k`, fmt: (x) => f(x, "$"), height: 200 });
+  };
+  $("#q").addEventListener("input", draw); draw();
+}
