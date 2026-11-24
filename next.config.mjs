@@ -16,7 +16,7 @@ const nextConfig = {
       { source: '/terminal/energy/power-360', destination: '/power/index.html' },
       { source: '/terminal/energy/power-360/:path*', destination: '/power/index.html' },
       { source: '/terminal/energy/power', destination: '/power/index.html' },
-      { source: '/terminal/energy/power/:ws(regions|generation|dispatch|congestion|storage|data-centers|trading|project-finance|risk|infrastructure|data-center-atlas|plant-atlas|exposure|equities)', destination: '/power/index.html' },
+      { source: '/terminal/energy/power/:ws(regions|generation|dispatch|congestion|storage|data-centers|trading|project-finance|risk|infrastructure|data-center-atlas|plant-atlas|satellite-research|exposure|equities)', destination: '/power/index.html' },
       { source: '/terminal/energy/power/equities/:sub', destination: '/power/index.html' },
       { source: '/terminal/space', destination: '/space/index.html' },
       { source: '/terminal/space/:mode(satellites|solar-system)', destination: '/space/index.html' },

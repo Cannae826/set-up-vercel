@@ -1,8 +1,10 @@
 // @ts-check
-/* Infrastructure Map — one shared geospatial workspace with nine modes (§58). Views: Global 3D Earth (Three.js,
- * self-hosted, one WebGL renderer) and US regional 2D (d3 + canvas; also the no-WebGL fallback). Level of detail:
- * grid-cell columns when zoomed out, individual assets when close. Proximity never implies a connection or contract. */
+/* Infrastructure Map — one shared geospatial workspace with nine modes (§58). Views (§77): US regional map (default;
+ * MapLibre GL + H3 columns, switchable base maps), Global 3D Earth (Three.js, optional exploration mode) and a 2D canvas
+ * fallback (d3; no WebGL, no third-party tiles). Level of detail: aggregated cells when zoomed out, individual assets when
+ * close. Proximity never implies a connection or contract. */
 import { CONTRACTS, ANNOUNCED, UNIVERSE } from "./registry.js";
+import { HEXABLE, LAYER_LABEL, METRICS } from "./hexagg.js";
 import { dedupeFacilities } from "./equity.js";
 import { $, PAL, S, api, badge, esc, f, note, save, src, when, ymd } from "./ui.js";
 
@@ -16,6 +18,7 @@ const SHORTCUTS = { "United States": [-98, 39, 2.4], Canada: [-100, 58, 2.6], Eu
 const NY_ZONE_PTS = { WEST: [-78.88, 42.89], GENESE: [-77.61, 43.16], CENTRL: [-76.15, 43.05], NORTH: [-73.45, 44.7], "MHK VL": [-75.23, 43.1], CAPITL: [-73.76, 42.65], "HUD VL": [-73.93, 41.7], MILLWD: [-73.79, 41.2], DUNWOD: [-73.9, 40.93], "N.Y.C.": [-74.01, 40.71], LONGIL: [-73.2, 40.82] };
 
 let DATA = null;
+export const loadInfraData = () => load();
 async function load() {
   if (DATA) return DATA;
   const j = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`); return r.json(); });
@@ -26,9 +29,9 @@ async function load() {
   return DATA;
 }
 /** Current filter state (shared across modes; persisted). */
-const F0 = { view: "globe", mode: "global", fuels: ["Nuclear", "Gas", "Coal", "Oil", "Hydro", "Wind", "Solar", "Storage", "Geothermal", "Biomass", "Other"], minMW: 0, country: "", owner: "", year: 2021, scen: "moderate_50", showProj: false, dcType: "all", operator: "", metric: "sqft", ticker: "CEG", log: true, extrude: 1 };
-const st = (() => { try { return { ...F0, ...(JSON.parse(localStorage.getItem("simba.power.infra") || "{}")) }; } catch { return { ...F0 }; } })();
-const keep = () => { try { localStorage.setItem("simba.power.infra", JSON.stringify(st)); } catch {} };
+const F0 = { v: 2, view: "map", base: "dark", baseOpacity: 1, lyrStates: true, lyrStateLabels: true, lyrCounties: true, lyrCols: true, lyrHeat: false, lyrPts: true, hexKind: "plant", hexMetric: "capacity", hexRes: "auto", hexColor: "magnitude", hexOpacity: 0.85, pitch3d: true, comparePreset: null, mode: "global", fuels: ["Nuclear", "Gas", "Coal", "Oil", "Hydro", "Wind", "Solar", "Storage", "Geothermal", "Biomass", "Other"], minMW: 0, country: "", owner: "", year: 2021, scen: "moderate_50", showProj: false, dcType: "all", operator: "", metric: "sqft", ticker: "CEG", log: true, extrude: 1 };
+const st = (() => { try { const o = JSON.parse(localStorage.getItem("simba.power.infra") || "{}"); if (o.v !== F0.v) { o.view = F0.view; o.v = F0.v; } /* §77: US map becomes the default once */ return { ...F0, ...o, comparePreset: null }; } catch { return { ...F0 }; } })();
+const keep = () => { try { const { comparePreset, flyTo, ...o } = /** @type {any} */ (st); localStorage.setItem("simba.power.infra", JSON.stringify(o)); } catch {} };
 
 /** Items for the current mode: [{kind, lon, lat, value, unit, color, label, ref, dashed, faded}] */
 function items() {
@@ -56,9 +59,10 @@ async function loadNy() {
 
 /* ---------------- workspace shell ---------------- */
 export async function mountInfra(root, preset, view) {
+  renderer?.dispose?.(); renderer = null; /* a previous mount's renderer belongs to a detached DOM node */
   if (preset) st.mode = preset; if (view) st.view = view;
   root.innerHTML = `<section class="card"><header><h2>Infrastructure Map</h2><span id="obsbadge"></span><span class="sp"></span>
-      <div class="seg"><button data-view="globe">Global 3D</button><button data-view="us">US regional 2D</button></div>
+      <div class="seg" role="group" aria-label="Map view"><button data-view="map">US map</button><button data-view="globe">Global 3D Earth</button><button data-view="us">2D fallback</button></div>
       <select id="mode" aria-label="Visualization mode">${Object.entries(MODES).map(([k, v]) => `<option value="${k}" ${st.mode === k ? "selected" : ""}>${v}</option>`).join("")}</select>
       <input id="find" list="findl" placeholder="Search plant, facility or ticker" aria-label="Search"><datalist id="findl"></datalist><button id="fs" title="Fullscreen map">⛶</button></header>
       <div class="mapgrid"><aside id="lp" class="panelL"></aside><div class="stagewrap"><div id="stage" class="stage3"><p class="loading" style="padding:16px">Loading infrastructure layers…</p></div><div id="legend" class="legend"></div></div><aside id="rp" class="panelR"></aside></div>
@@ -75,20 +79,21 @@ function render(root) {
   keep(); root.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.getAttribute("data-view") === st.view)));
   const scenario = st.mode === "future" || (st.mode === "datacenters" && st.showProj);
   $("#obsbadge").innerHTML = badge(scenario ? "sim" : st.mode === "prices" || (st.mode === "demand" && st.metric === "nyload") ? "obs" : "obs") + (scenario ? ` <span class="badge hyp">Includes modelled / announced, not existing</span>` : "");
-  left(); const its = items(); legend(its); right(null, its); bottom();
+  const its = items(); left(its); legend(its); right(null, its); bottom();
   if (renderer) { renderer.update(its); return; }
   const canGl = (() => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; } })();
-  if (st.view === "globe" && !canGl) st.view = "us";
-  (st.view === "globe" ? import("./infra-globe.js").then((m) => m.createGlobe($("#stage"), pickCb)) : import("./infra-us.js").then((m) => m.createUs($("#stage"), DATA.us, pickCb)))
-    .then((r) => { renderer = r; r.update(items()); if (st.flyTo) { r.flyTo?.(...st.flyTo); st.flyTo = null; } })
-    .catch((e) => { $("#stage").innerHTML = `<p class="warn" style="padding:16px">3D view unavailable (${esc(String(e.message || e))}); switching to the 2D US view.</p>`; st.view = "us"; renderer = null; setTimeout(() => render(root), 50); });
+  if (st.view !== "us" && !canGl) st.view = "us";
+  (st.view === "globe" ? import("./infra-globe.js").then((m) => m.createGlobe($("#stage"), pickCb)) : st.view === "map" ? import("./infra-map.js").then((m) => m.createMap($("#stage"), DATA.us, pickCb)) : import("./infra-us.js").then((m) => m.createUs($("#stage"), DATA.us, pickCb)))
+    .then((r) => { renderer = r; r.update(items()); if (st.flyTo) { r.flyTo?.(...st.flyTo); st.flyTo = null; } if (st.comparePreset && r.openCompare) { r.openCompare(st.comparePreset); st.comparePreset = null; } })
+    .catch((e) => { $("#stage").innerHTML = `<p class="warn" style="padding:16px">${st.view === "map" ? "US map" : "3D view"} unavailable (${esc(String(e.message || e))}); switching to the 2D fallback view.</p>`; st.view = "us"; renderer = null; setTimeout(() => render(root), 50); });
 }
 const pickCb = (it, cluster) => right(it, null, cluster);
 function switchView(root, v) { if (v === st.view) return; renderer?.dispose(); renderer = null; $("#stage").innerHTML = ""; st.view = v; render(root); }
 function onClick(e) {
   const t = /** @type {HTMLElement} */ (e.target), root = t.closest("section");
   const v = t.closest("[data-view]"); if (v) return switchView(root, v.getAttribute("data-view"));
-  const fly = t.closest("[data-fly]"); if (fly) { const s = SHORTCUTS[fly.getAttribute("data-fly")]; if (st.view !== "globe") { st.flyTo = s; switchView(root, "globe"); } else renderer?.flyTo?.(...s); return; }
+  if (t.closest("[data-reset-map]")) { for (const k of ["base", "baseOpacity", "lyrStates", "lyrStateLabels", "lyrCounties", "lyrCols", "lyrHeat", "lyrPts", "hexKind", "hexMetric", "hexRes", "hexColor", "hexOpacity", "log", "extrude"]) st[k] = F0[k]; return render(root); }
+  const fly = t.closest("[data-fly]"); if (fly) { const s = SHORTCUTS[fly.getAttribute("data-fly")]; if (st.view === "us") { st.flyTo = s; switchView(root, "map"); } else renderer?.flyTo?.(...s); return; }
   const play = t.closest("#play"); if (play) { if (playT) { clearInterval(playT); playT = 0; play.textContent = "▶ Play"; } else { play.textContent = "❚❚ Pause"; playT = setInterval(() => { st.year = st.year >= 2021 ? 1900 : st.year + 1; render(root); if (st.year >= 2021) { clearInterval(playT); playT = 0; } }, Number(/** @type {any} */ ($("#speed"))?.value || 400)); } return; }
 }
 let playT = 0;
@@ -102,7 +107,25 @@ function onInput(e) {
   if (k === "date") { S.date = t.value; save(); loadNy().then(() => render(root)); return; }
   render(root);
 }
-function left() {
+/** Map layer controls (US map view only): base map, boundaries, analytical overlays (§78–80). */
+function mapPanel(its) {
+  const BASES = { dark: "Dark institutional", light: "Light analytical", satellite: "Satellite imagery", satlabels: "Satellite + labels", topo: "Topographic", terrain: "3D terrain" };
+  const kinds = HEXABLE.filter((k) => its.some((x) => x.kind === k)), hk = kinds.includes(st.hexKind) ? st.hexKind : kinds[0];
+  const tog = (k, l, dis) => `<label class="tog"${dis ? ` title="${dis}"` : ""}><input type="checkbox" ${dis ? "disabled" : `data-f="${k}" ${st[k] ? "checked" : ""}`}> ${l}${dis ? ` <small class="muted">— ${dis}</small>` : ""}</label>`;
+  return `<h3>Base map</h3><select data-f="base" aria-label="Base map">${Object.entries(BASES).map(([k, v]) => `<option value="${k}" ${st.base === k ? "selected" : ""}>${v}</option>`).join("")}</select>
+    ${["satellite", "satlabels", "terrain", "topo"].includes(st.base) ? `<label class="fld"><span>Base layer opacity ${Math.round(st.baseOpacity * 100)}%</span><input type="range" data-f="baseOpacity" min="0.2" max="1" step="0.05" value="${st.baseOpacity}"></label>` : ""}
+    <h3>Boundaries</h3>${tog("lyrStates", "State boundaries")}${tog("lyrStateLabels", "State names")}${tog("lyrCounties", "County boundaries (OSM, zoom ≥ 5)")}${tog("", "ISO / RTO boundaries", "not yet integrated")}${tog("", "Utility service territories", "not yet integrated")}
+    <h3>Analytical overlays</h3>${tog("lyrCols", "3D hexagonal columns (H3)")}${tog("lyrHeat", "Heatmap")}${tog("lyrPts", "Asset markers")}
+    ${st.lyrCols && hk ? `<label class="fld"><span>Column layer</span><select data-f="hexKind">${kinds.map((k) => `<option value="${k}" ${k === hk ? "selected" : ""}>${LAYER_LABEL[k]}</option>`).join("")}</select></label>
+      <label class="fld"><span>Column metric (height)</span><select data-f="hexMetric">${METRICS[hk].map(([id, l, u, why]) => `<option value="${id}" ${why ? "disabled" : ""} ${st.hexMetric === id ? "selected" : ""}>${l} (${u})${why ? ` — ${why}` : ""}</option>`).join("")}</select></label>
+      <label class="fld"><span>Resolution</span><select data-f="hexRes">${[["auto", "Auto by zoom"], ["3", "H3 res 3 (national)"], ["4", "H3 res 4"], ["5", "H3 res 5 (regional)"], ["6", "H3 res 6 (local)"]].map(([v, l]) => `<option value="${v}" ${String(st.hexRes) === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+      <label class="fld"><span>Colour</span><select data-f="hexColor"><option value="magnitude" ${st.hexColor === "magnitude" ? "selected" : ""}>Magnitude</option><option value="tech" ${st.hexColor === "tech" ? "selected" : ""}>Dominant technology / layer</option></select></label>
+      <label class="fld"><span>Column opacity ${Math.round(st.hexOpacity * 100)}%</span><input type="range" data-f="hexOpacity" min="0.2" max="1" step="0.05" value="${st.hexOpacity}"></label>
+      <button data-reset-map>Reset map layers</button>` : st.lyrCols ? note("This mode has no layer that can be aggregated into cells.") : ""}
+    ${note("Zonal prices and load are market observations: they stay as zone markers and are never spread over cells (no documented allocation method).")}
+    <p class="note">Earth-observation satellites (orbits, not imagery): <a href="/terminal/space/satellites">Space Explorer ↗</a></p><hr class="sep">`;
+}
+function left(its = items()) {
   const fuels = Object.keys(FUEL_COL).filter((x) => F0.fuels.includes(x));
   const countries = [...new Set(DATA.plants.map((p) => p.country))].sort();
   const plantF = `<h3>Technology</h3>${fuels.map((fu) => `<label class="tog"><input type="checkbox" data-f="fuel" value="${fu}" ${st.fuels.includes(fu) ? "checked" : ""}><i style="background:${FUEL_COL[fu]}"></i>${fu}</label>`).join("")}
@@ -119,7 +142,7 @@ function left() {
     future: projF + note("Translucent = not existing. IM3 sites are modelled feasible locations, not projects. Announced projects and contract start dates come from sponsor statements."),
     ownership: note("Only publicly announced contracts with primary sources are shown. Corporate ownership of the wider fleet requires EIA-860 Schedule 4 (pending)."),
     exposure: `<h3>Company</h3><select data-f="ticker">${UNIVERSE.map((u) => `<option value="${u.ticker}" ${st.ticker === u.ticker ? "selected" : ""}>${u.ticker} — ${esc(u.name)}</option>`).join("")}</select>${note("Shows verified assets only (currently: announced contracts). Attributable capacity by region needs ownership data — not inferred from location or owner text.")}` };
-  $("#lp").innerHTML = `${by[st.mode] || ""}<h3>Regions</h3><div class="chips">${Object.keys(SHORTCUTS).map((k) => `<button data-fly="${k}">${k}</button>`).join("")}</div>`;
+  $("#lp").innerHTML = `${st.view === "map" ? mapPanel(its) : ""}${by[st.mode] || ""}<h3>Regions</h3><div class="chips">${Object.keys(SHORTCUTS).map((k) => `<button data-fly="${k}">${k}</button>`).join("")}</div>`;
 }
 function legend(its) {
   const kinds = [...new Set(its.map((i) => i.kind))], label = { plant: "Power plants (WRI GPPD, capacity MW)", dc: "Existing data centers (IM3 / OSM)", proj: "Modelled 2035 sites (IM3, not projects)", announced: "Announced / under construction", contract: "Plant with a verified public contract", price: "NYISO zonal DA average ($/MWh; red < 0)", load: "NYISO zonal peak load (MW)" };
@@ -154,9 +177,9 @@ function right(it, its, cluster) {
 }
 function bottom() {
   const tl = st.mode === "playback" ? `Timeline ${st.year}` : "";
-  $("#bottom").innerHTML = `<div class="row" style="margin-top:8px"><button data-view="${st.view === "globe" ? "us" : "globe"}">${st.view === "globe" ? "Switch to US 2D view" : "Switch to 3D globe"}</button><label class="tog"><input type="checkbox" data-f="log" ${st.log ? "checked" : ""}> Log scale</label><label>Extrusion <input type="range" data-f="extrude" min="0.2" max="3" step="0.1" value="${st.extrude}"></label><span class="muted">${tl}</span>
+  $("#bottom").innerHTML = `<div class="row" style="margin-top:8px"><button data-view="${st.view === "map" ? "globe" : "map"}">${st.view === "map" ? "Open global 3D Earth" : "Back to US map"}</button><label class="tog"><input type="checkbox" data-f="log" ${st.log ? "checked" : ""}> Log scale</label><label>Extrusion <input type="range" data-f="extrude" min="0.2" max="3" step="0.1" value="${st.extrude}"></label><span class="muted">${tl}</span>
     <a data-go="equities" href="#">Power Equity Screener →</a><a data-go="equities/scenarios" href="#">Sensitivity Lab →</a></div>
-    ${src("Coverage: WRI GPPD is a 2021 snapshot (no later additions or retirements); IM3 existing sites come from OpenStreetMap tags (incomplete, no capacity); NYISO is the only market with observed prices. ISO boundaries, utility territories, interconnection queues and Epoch AI data are not yet integrated.")}`;
+    ${src("Coverage: WRI GPPD is a 2021 snapshot (no later additions or retirements); IM3 existing sites come from OpenStreetMap tags (incomplete, no capacity); NYISO is the only market with observed prices. ISO boundaries, utility territories, interconnection queues and Epoch AI data are not yet integrated.")}${st.view === "map" ? src("Base maps: OpenFreeMap / OpenMapTiles / © OpenStreetMap contributors; USDA NAIP and USGS Topo via USGS The National Map (public domain); NASA Blue Marble and imagery archives via NASA GIBS; AWS Terrain Tiles (USGS 3DEP, SRTM, GMTED2010, NOAA ETOPO1). No keys or paid services. Imagery is archival — acquisition dates are shown in the map legend and comparison view.") : ""}`;
 }
 export const scaleVal = (v, max, log) => (v == null || !max ? 0.15 : log ? Math.log1p(Math.max(0, Math.abs(v))) / Math.log1p(max) : Math.abs(v) / max);
 export { st as infraState, FUEL_COL };
