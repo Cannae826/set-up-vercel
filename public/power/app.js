@@ -5,13 +5,14 @@ import { mountOverview, mountRegions } from "./observe.js";
 import { mountCongestion, mountDispatch, mountGeneration, mountStorage } from "./sim.js";
 import { mountDataCenters, mountFinance, mountRisk, mountTrading } from "./fin.js";
 import { mountInfra } from "./infra.js";
+import { mountSatLab } from "./satlab.js";
 import { mountBacktest, mountCatalysts, mountCompany, mountExposure, mountScreener, mountSensitivity } from "./equities.js";
 
 export const WS = [
   ["", "Power Market Overview", mountOverview], ["regions", "US Regional Markets", mountRegions], ["generation", "Generation & Plants", mountGeneration],
   ["dispatch", "Merit Order & Dispatch", mountDispatch], ["congestion", "LMP & Congestion Lab", mountCongestion], ["storage", "Renewables & Storage", mountStorage],
   ["data-centers", "AI Data Center Economics", mountDataCenters], ["trading", "Power Trading Lab", mountTrading], ["project-finance", "Project Finance", mountFinance], ["risk", "Scenario & Risk", mountRisk],
-  ["infrastructure", "Infrastructure Map", (r) => mountInfra(r)], ["data-center-atlas", "AI Data Center Atlas", (r) => mountInfra(r, "datacenters")], ["plant-atlas", "Power Plant Atlas", (r) => mountInfra(r, "plants")],
+  ["infrastructure", "Infrastructure Map", (r) => mountInfra(r)], ["data-center-atlas", "AI Data Center Atlas", (r) => mountInfra(r, "datacenters")], ["plant-atlas", "Power Plant Atlas", (r) => mountInfra(r, "plants")], ["satellite-research", "Satellite Alt-Data Lab", mountSatLab],
   ["exposure", "Corporate Asset Exposure", mountExposure], ["equities", "Power Equity Screener", mountScreener], ["equities/scenarios", "Equity Sensitivity Lab", mountSensitivity],
   ["equities/catalysts", "Catalyst Monitor", mountCatalysts], ["equities/backtesting", "Equity Backtesting", mountBacktest],
 ];
@@ -19,7 +20,7 @@ const GROUP2 = "infrastructure";
 /** Power 360 = its own Terminal tab for the 3D infrastructure + equity tools (same modules, separate entry point). */
 const P360 = /^\/terminal\/energy\/power-360(\/|$)/.test(location.pathname);
 const ALL_WS = WS.slice();
-if (P360) { WS.splice(0, WS.length, ...ALL_WS.slice(ALL_WS.findIndex((w) => w[0] === GROUP2)).map((w) => (w[0] === GROUP2 ? ["", "3D Infrastructure Map", (r) => mountInfra(r, null, "globe")] : w))); document.querySelector(".brand span").textContent = "Terminal · Energy · Power 360"; }
+if (P360) { WS.splice(0, WS.length, ...ALL_WS.slice(ALL_WS.findIndex((w) => w[0] === GROUP2)).map((w) => (w[0] === GROUP2 ? ["", "3D Infrastructure Map", (r) => mountInfra(r, null, "map")] : w))); document.querySelector(".brand span").textContent = "Terminal · Energy · Power 360"; }
 const BASE = P360 ? "/terminal/energy/power-360" : "/terminal/energy/power";
 const slug = () => { const p = location.pathname.replace(/\/$/, ""); const s = p.startsWith(BASE) ? p.slice(BASE.length).replace(/^\//, "") : ""; return WS.some((w) => w[0] === s) || /^equities\/[A-Za-z.\-]{1,6}$/.test(s) ? s : ""; };
 $("#ws").innerHTML = WS.map(([s, l]) => `${s === GROUP2 && !P360 ? `<span class="wsdiv" aria-hidden="true">Equity & infrastructure</span><a href="/terminal/energy/power-360" class="p360">Power 360 ↗</a>` : ""}<a href="${BASE}${s ? "/" + s : ""}" data-ws="${s}">${l}</a>`).join("") + (P360 ? `<a href="/terminal/energy/power" class="p360">Power Intelligence ↗</a>` : "");

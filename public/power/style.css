@@ -39,3 +39,18 @@ details{margin:6px 0}summary{cursor:pointer;color:var(--teal)}
 @media (max-width:760px){.mapgrid{grid-template-columns:1fr}.stagewrap{order:-1}.panelL{max-height:none}}
 
 .ws a.p360{color:var(--gold)}
+/* US regional map (MapLibre) and imagery comparison — §77–84 */
+.mlwrap{position:absolute!important;inset:0}.stage3 .maplibregl-ctrl-group{background:#111C2C;border:1px solid #273449}.stage3 .maplibregl-ctrl-group button{background-color:transparent;border:0;border-radius:0}.stage3 .maplibregl-ctrl-group button+button{border-top:1px solid #273449}.stage3 .maplibregl-ctrl-icon{filter:invert(.85)}
+.stage3 .maplibregl-ctrl-attrib{background:rgba(11,18,32,.8);color:#94A3B8;font-size:10.5px}.stage3 .maplibregl-ctrl-attrib a{color:#cbd5e1}.stage3 .maplibregl-ctrl-scale{background:rgba(11,18,32,.7);color:#cbd5e1;border-color:#94A3B8}
+.mltools{position:absolute;top:8px;left:8px;display:flex;flex-wrap:wrap;gap:4px;z-index:3}.mltools button{font-size:12px;padding:4px 8px;background:rgba(17,28,44,.92);border-color:#273449}
+.mlleg{position:absolute;left:8px;bottom:8px;max-width:min(440px,calc(100% - 130px));background:rgba(11,18,32,.88);border:1px solid #273449;border-radius:6px;padding:6px 8px;font-size:11.5px;line-height:1.4;z-index:3;color:#cbd5e1}.mlleg .muted{font-size:10.5px}
+.ramp{display:flex;align-items:center;gap:0;margin:3px 0}.ramp i{display:inline-block;width:22px;height:8px}.ramp span{margin-left:6px;color:#94A3B8}
+hr.sep{border:0;border-top:1px solid var(--line);margin:10px 0}
+.cmp{position:absolute;inset:0;z-index:6;background:#05080d;display:flex;flex-direction:column}.cmpbar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:6px 8px;background:#0B1220;border-bottom:1px solid #273449;font-size:12px}.cmpbar label{display:flex;gap:4px;align-items:center}.cmpbar select{max-width:230px}
+.cmpms{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:4px 8px;background:#0B1220;font-size:11.5px}.cmpms button{font-size:11px;padding:2px 6px}
+.cmpstage{position:relative;flex:1;min-height:200px}.cmpA,.cmpB{position:absolute!important;inset:0}.cmpstage.side .cmpA{right:50%}.cmpstage.side .cmpB{left:50%;border-left:2px solid #0B1220}
+.cmpline{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:#F8FAFC;cursor:ew-resize;z-index:4;box-shadow:0 0 0 1px rgba(0,0,0,.5)}.cmpline::after{content:"⇆";position:absolute;top:50%;left:-11px;width:26px;height:26px;border-radius:50%;background:#F8FAFC;color:#0B1220;display:grid;place-items:center;font-size:13px;transform:translateY(-50%)}
+.cmpl{position:absolute;top:8px;z-index:3;background:rgba(11,18,32,.88);border:1px solid #273449;border-radius:4px;padding:3px 6px;font-size:11px;max-width:45%}.cmpla{left:48px}.cmplb{right:8px;text-align:right}
+.cmpnote{padding:5px 8px;font-size:11px;background:#0B1220;border-top:1px solid #273449;max-height:64px;overflow:auto}
+.satgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:10px}@media (max-width:860px){.satgrid{grid-template-columns:1fr}.mlleg{max-width:calc(100% - 16px);bottom:34px}.cmpl{max-width:44%;font-size:10px}}
+@media (max-width:860px){.mlleg .muted{display:none}.mltools{right:52px}.mltools button{font-size:11px;padding:3px 6px}}

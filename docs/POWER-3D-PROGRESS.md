@@ -42,3 +42,6 @@ Branch `feature/power-equity`. Vercel Preview only; not merged.
 ## Not verified
 - **Live SEC, NYISO and NASA responses:** the build sandbox cannot reach them. The UI was tested with placeholder responses; the first live check is the Vercel preview.
 - **`next build` and `tsc`:** not run locally.
+
+## Base map correction (§77–86)
+See [POWER-BASEMAP.md](POWER-BASEMAP.md): US map (MapLibre + H3) is now the default view; globe kept as an option; imagery comparison and Satellite Alt-Data Lab added.
