@@ -18,5 +18,7 @@ owner-supplied sales & trading course deck was used as a workflow reference only
 Not included: live/intraday option quotes (free redistribution terms unconfirmed), local/stochastic vol in note pricing,
 daily barrier monitoring, discrete dividends, correlation skew, issuer credit beyond a flat spread.
 
+Beta: if live FRED and the daily snapshot are both unavailable, the pages run on deterministic simulated data (`dummyMarket()` in monitor.js) with an orange "BETA · Dummy data" banner. The Vol Surface opens with a labelled simulated chain and the Request Blotter with labelled SAMPLE rows.
+
 Tests: `npm run test:eqd` (Black–Scholes identities, implied-vol round trip, chain parsing and surface recovery,
 arbitrage check, MC vs closed forms, coupon monotonicity, var-swap/book/blotter maths, FRED allowlist, routes, syntax).

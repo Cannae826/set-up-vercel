@@ -17,6 +17,7 @@ export const volSwapStrike = (kVar, sdVol) => kVar - (sdVol * sdVol) / (2 * kVar
 export async function mount(root) {
   const P = { idx: "SP500", vegaN: 100000, K: 20, start: "", tenorD: 365, sd: 5, ...(store("simba.eqd.var") || {}) };
   let J = null; try { J = await (await import("./monitor.js")).loadMarket(); } catch {}
+  if (store("simba.eqd.var") == null && J?.series?.VIXCLS) P.K = +J.series.VIXCLS.data.at(-1)[1].toFixed(2);
   const s = J?.series || {}, refVix = s[IDX[P.idx][1]]?.data.at(-1)?.[1];
   if (!P.start) { const d = s[P.idx]?.data; P.start = d ? d[Math.max(0, d.length - 64)][0] : new Date().toISOString().slice(0, 10); }
   const surfK = S.surface?.reduce((a, x) => (x.varK != null && Math.abs(x.days - P.tenorD) < Math.abs((a?.days ?? 1e9) - P.tenorD) ? x : a), null);

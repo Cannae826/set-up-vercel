@@ -9,8 +9,43 @@ const IDS = ["VIXCLS", "VXVCLS", "VXNCLS", "RVXCLS", "VXDCLS", "VXEEMCLS", "VXFX
 const GROUP_LABEL = { index: "Equity index implied vol", etf: "Country & sector ETF implied vol", cross: "Cross-asset implied vol", single: "Single-stock implied vol" };
 const DAY = 86400000;
 let DATA = null;
-export async function loadMarket() { return (DATA ||= api(`/api/eqd/fred?ids=${IDS.join(",")}`).catch((e) => { DATA = null; throw e; })); }
+/** Live FRED via /api/eqd; if that fails or returns little, the daily snapshot committed by the eqd-data workflow. */
+export async function loadMarket() {
+  return (DATA ||= (async () => {
+    let live = null, err = null;
+    const within = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(`no answer within ${ms / 1000}s`)), ms))]);
+    try { live = await within(api(`/api/eqd/fred?ids=${IDS.join(",")}`), 3500); } catch (e) { err = e; } // never keep the page waiting
+    if (live && Object.keys(live.series || {}).length >= IDS.length / 2) return { ...live, mode: "live" };
+    try { const r = await within(fetch("/eqd/data/market.json", { cache: "no-cache" }), 2000); if (r.ok) { const j = await r.json(); if (Object.keys(j.series || {}).length) return { ...j, mode: "snapshot", liveError: String(err?.message || (live ? "partial response" : "unavailable")) }; } } catch {}
+    if (live && Object.keys(live.series || {}).length) return { ...live, mode: "live" };
+    return dummyMarket(); // beta: never leave the terminal empty — simulated, clearly labelled
 
+  })().catch((e) => { DATA = null; throw e; }));
+}
+
+const DUMMY_LABEL = { VIXCLS: "Cboe VIX — S&P 500 30-day implied vol", VXVCLS: "Cboe VIX3M — S&P 500 3-month implied vol", VXNCLS: "Cboe Nasdaq-100 volatility (VXN)", RVXCLS: "Cboe Russell 2000 volatility (RVX)", VXDCLS: "Cboe DJIA volatility (VXD)", VXEEMCLS: "Cboe Emerging Markets ETF volatility (VXEEM)", VXFXICLS: "Cboe China ETF volatility (VXFXI)", VXEWZCLS: "Cboe Brazil ETF volatility (VXEWZ)", VXGDXCLS: "Cboe Gold Miners ETF volatility (VXGDX)", VXXLECLS: "Cboe Energy Sector ETF volatility (VXXLE)", VXSLVCLS: "Cboe Silver ETF volatility (VXSLV)", GVZCLS: "Cboe Gold ETF volatility (GVZ)", OVXCLS: "Cboe Crude Oil ETF volatility (OVX)", EVZCLS: "Cboe EuroCurrency ETF volatility (EVZ)", VXAPLCLS: "Cboe Apple volatility (VXAPL)", VXAZNCLS: "Cboe Amazon volatility (VXAZN)", VXGOGCLS: "Cboe Google volatility (VXGOG)", VXGSCLS: "Cboe Goldman Sachs volatility (VXGS)", VXIBMCLS: "Cboe IBM volatility (VXIBM)", SP500: "S&P 500 index (close)", NASDAQ100: "Nasdaq-100 index (close)", DJIA: "Dow Jones Industrial Average (close)", DGS3MO: "US Treasury 3-month (CMT, %)", DGS1: "US Treasury 1-year (CMT, %)", DGS2: "US Treasury 2-year (CMT, %)", DGS10: "US Treasury 10-year (CMT, %)", SOFR: "SOFR (%)" };
+const DUMMY_GROUP = (id) => (["SP500", "NASDAQ100", "DJIA"].includes(id) ? "underlying" : /^DGS|SOFR/.test(id) ? "rate" : ["VIXCLS", "VXVCLS", "VXNCLS", "RVXCLS", "VXDCLS"].includes(id) ? "index" : ["GVZCLS", "OVXCLS", "EVZCLS"].includes(id) ? "cross" : /^VX(APL|AZN|GOG|GS|IBM)/.test(id) ? "single" : "etf");
+/** Beta dummy market: deterministic simulated history (stochastic-vol index paths, vol indices tied to that vol, flat-ish rates).
+ * Shapes are realistic; numbers are NOT market data. Exported for tests. */
+export function dummyMarket(seed = 11) {
+  let a = seed >>> 0; const u = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const g = () => Math.sqrt(-2 * Math.log(u() || 1e-12)) * Math.cos(2 * Math.PI * u());
+  const dates = []; for (let t = Date.parse("2018-01-02"), end = Date.now() - DAY; t <= end; t += DAY) { const d = new Date(t).getUTCDay(); if (d && d < 6) dates.push(new Date(t).toISOString().slice(0, 10)); }
+  const n = dates.length, sig = new Float64Array(n), ret = new Float64Array(n); let s = 0.16;
+  for (let i = 0; i < n; i++) { s = Math.max(0.07, s + 0.04 * (0.16 - s) + 0.012 * g() + (u() < 0.004 ? 0.12 * u() : 0)); sig[i] = s; ret[i] = 0.00035 + (s / Math.sqrt(252)) * g(); }
+  const path = (beta, idio, last) => { const lv = []; let x = 0; for (let i = 0; i < n; i++) { x += beta * ret[i] + (sig[i] / Math.sqrt(252)) * idio * g(); lv.push(x); } const k = Math.log(last) - lv[n - 1]; return lv.map((v, i) => [dates[i], +Math.exp(v + k).toFixed(2)]); };
+  const volIdx = (mult, add, noise, lo = 8) => { let e = 0; return Array.from(sig, (v, i) => { e = 0.8 * e + noise * g(); return [dates[i], +Math.max(lo, 100 * v * mult + add + e).toFixed(2)]; }); };
+  const rate = (start, end, noise) => { let e = 0; return dates.map((d, i) => { e = 0.97 * e + noise * g(); return [d, +Math.max(0.01, start + ((end - start) * i) / (n - 1) + e).toFixed(2)]; }); };
+  const series = {
+    SP500: path(1, 0, 5960), NASDAQ100: path(1.25, 0.45, 20850), DJIA: path(0.85, 0.35, 44250),
+    VIXCLS: volIdx(1.08, 0.5, 0.7, 9), VXVCLS: volIdx(0.75, 6.5, 0.4, 11), VXNCLS: volIdx(1.25, 1, 0.8), RVXCLS: volIdx(1.15, 3.5, 0.9), VXDCLS: volIdx(1.0, 0.8, 0.7),
+    VXEEMCLS: volIdx(0.8, 6, 1.1), VXFXICLS: volIdx(0.9, 12, 1.6), VXEWZCLS: volIdx(0.9, 15, 1.6), VXGDXCLS: volIdx(0.7, 22, 1.8), VXXLECLS: volIdx(0.9, 11, 1.5), VXSLVCLS: volIdx(0.6, 18, 1.8),
+    GVZCLS: volIdx(0.4, 9, 0.8), OVXCLS: volIdx(0.8, 18, 2), EVZCLS: volIdx(0.25, 3.5, 0.4, 4),
+    VXAPLCLS: volIdx(1.1, 8, 1.4), VXAZNCLS: volIdx(1.2, 12, 1.6), VXGOGCLS: volIdx(1.1, 10, 1.5), VXGSCLS: volIdx(1.0, 9, 1.4), VXIBMCLS: volIdx(0.9, 7, 1.3),
+    DGS3MO: rate(1.4, 4.1, 0.03), DGS1: rate(1.7, 3.95, 0.03), DGS2: rate(1.9, 3.75, 0.035), DGS10: rate(2.4, 4.3, 0.035), SOFR: rate(1.5, 4.05, 0.02),
+  };
+  return { mode: "dummy", source: "BETA DUMMY DATA — simulated in the browser, not market data", errors: {}, series: Object.fromEntries(Object.entries(series).map(([id, data]) => [id, { label: DUMMY_LABEL[id], group: DUMMY_GROUP(id), data, url: "" }])) };
+}
 /** Summary statistics for one daily series. */
 export function stats(data, asOf) {
   if (!data?.length) return null; const n = data.length, last = data[n - 1], yr = data.filter((p) => Date.parse(p[0]) > Date.parse(last[0]) - 365 * DAY).map((p) => p[1]);
@@ -40,12 +75,12 @@ export async function mount(root) {
   const book = store("simba.eqd.book") || { notes: [] }, near = (book.notes || []).filter((n) => n.lastPerf != null && n.kiBarrier != null && n.lastPerf - n.kiBarrier < 0.1);
   for (const n of near) flags.push(["hi", "Book", `${esc(n.name)}: worst performance ${f(n.lastPerf * 100, 1)}% is within 10 pts of the ${f(n.kiBarrier * 100, 0)}% barrier.`]);
   const r1 = st.DGS1?.last, r3m = st.DGS3MO?.last;
-  const noteTxt = [`Equity vol — ${asOf}`, vix != null ? `VIX ${f(vix, 2)} (${sgn(st.VIXCLS.d1, 2)} d/d, ${Math.round((st.VIXCLS.pct ?? 0) * 100)}th pct 1y); VIX3M ${f(v3m, 2)}; VIX/VIX3M ${f(term, 3)} (${term >= 1 ? "inverted" : "contango"}).` : "", vrp != null ? `S&P 500 21d realized ${f(rv(rvSpx), 1)} → implied minus realized ${sgn(vrp, 1)} pts.` : "", st.VXNCLS ? `VXN ${f(st.VXNCLS.last, 1)}, RVX ${f(st.RVXCLS?.last, 1)}; VXN − VIX spread ${sgn(st.VXNCLS.last - (vix ?? 0), 1)}.` : "", `Cross-asset: GVZ ${f(st.GVZCLS?.last, 1)}, OVX ${f(st.OVXCLS?.last, 1)}${st.EVZCLS && !st.EVZCLS.stale ? `, EVZ ${f(st.EVZCLS.last, 1)}` : ""}.`, r1 != null ? `UST 3m ${f(r3m, 2)}%, 1y ${f(r1, 2)}%, 2y ${f(st.DGS2?.last, 2)}%, 10y ${f(st.DGS10?.last, 2)}%.` : "", "Source: FRED daily closes; not intraday."].filter(Boolean).join("\n");
+  const noteTxt = [`Equity vol — ${asOf}`, vix != null ? `VIX ${f(vix, 2)} (${sgn(st.VIXCLS.d1, 2)} d/d, ${Math.round((st.VIXCLS.pct ?? 0) * 100)}th pct 1y); VIX3M ${f(v3m, 2)}; VIX/VIX3M ${f(term, 3)} (${term >= 1 ? "inverted" : "contango"}).` : "", vrp != null ? `S&P 500 21d realized ${f(rv(rvSpx), 1)} → implied minus realized ${sgn(vrp, 1)} pts.` : "", st.VXNCLS ? `VXN ${f(st.VXNCLS.last, 1)}, RVX ${f(st.RVXCLS?.last, 1)}; VXN − VIX spread ${sgn(st.VXNCLS.last - (vix ?? 0), 1)}.` : "", `Cross-asset: GVZ ${f(st.GVZCLS?.last, 1)}, OVX ${f(st.OVXCLS?.last, 1)}${st.EVZCLS && !st.EVZCLS.stale ? `, EVZ ${f(st.EVZCLS.last, 1)}` : ""}.`, r1 != null ? `UST 3m ${f(r3m, 2)}%, 1y ${f(r1, 2)}%, 2y ${f(st.DGS2?.last, 2)}%, 10y ${f(st.DGS10?.last, 2)}%.` : "", J.mode === "dummy" ? "BETA DUMMY DATA — simulated numbers, not market data." : "Source: FRED daily closes; not intraday."].filter(Boolean).join("\n");
   const row = (id) => { const x = st[id], m = s[id]; if (!x) return ""; const pos = x.hi > x.lo ? (x.last - x.lo) / (x.hi - x.lo) : 0.5; return `<tr><td>${esc(m.label)}${x.stale ? ` ${badge("stale", "warn")}` : ""}</td><td>${f(x.last, 2)}</td><td class="${cls(x.d1)}">${sgn(x.d1, 2)}</td><td class="${cls(x.d5)}">${sgn(x.d5, 2)}</td><td class="${cls(x.d21)}">${sgn(x.d21, 2)}</td><td>${x.pct != null ? Math.round(x.pct * 100) + "%" : "—"}</td><td>${f(x.z, 2)}</td><td><div class="bar" title="1y range ${f(x.lo, 1)}–${f(x.hi, 1)}"><i style="left:calc(${(pos * 100).toFixed(1)}% - 1px)"></i></div></td><td>${f(x.lo, 1)}–${f(x.hi, 1)}</td><td class="muted">${x.date}</td></tr>`; };
   const groups = Object.keys(GROUP_LABEL).map((g) => [g, IDS.filter((id) => s[id]?.group === g)]).filter(([, a]) => a.length);
   const ssRatio = ["VXAPLCLS", "VXAZNCLS", "VXGOGCLS", "VXGSCLS", "VXIBMCLS"].filter((id) => st[id] && !st[id].stale && vix);
   root.innerHTML = `
-  <section class="card"><header><h2>Daily Monitor <span class="muted" style="font-weight:400">· as of ${esc(asOf)} close</span></h2><span>${badge("FRED daily closes", "obs")} ${Object.keys(J.errors || {}).length ? badge(`${Object.keys(J.errors).length} series unavailable`, "warn") : ""}</span></header>
+  <section class="card"><header><h2>Daily Monitor <span class="muted" style="font-weight:400">· as of ${esc(asOf)} close</span></h2><span>${J.mode === "dummy" ? `<b class="warn">BETA · DUMMY DATA (simulated, not market data)</b>` : ""} ${J.mode === "dummy" ? "" : badge(J.mode === "snapshot" ? `FRED snapshot ${esc(String(J.snapshot).slice(0, 16).replace("T", " "))} UTC` : "FRED daily closes · live", "obs")} ${Object.keys(J.errors || {}).length ? badge(`${Object.keys(J.errors).length} series unavailable`, "warn") : ""}</span></header>
     <div class="tiles">
       <div class="tile"><div class="k">VIX (30d)</div><div class="v">${f(vix, 2)}</div><div class="s"><span class="${cls(st.VIXCLS?.d1)}">${sgn(st.VIXCLS?.d1, 2)}</span> · ${Math.round((st.VIXCLS?.pct ?? 0) * 100)}th pct 1y</div></div>
       <div class="tile"><div class="k">VIX / VIX3M</div><div class="v ${term >= 1 ? "dn" : ""}">${f(term, 3)}</div><div class="s">${term == null ? "—" : term >= 1 ? "Inverted (backwardation)" : "Contango"} · ${termPct != null ? Math.round(termPct * 100) + "th pct" : ""}</div></div>
@@ -86,4 +121,15 @@ export async function mount(root) {
   lineChart($("#ch2", root), [{ name: "VIX", data: since(s.VIXCLS?.data || [], 2) }, { name: "S&P 500 realized 21d", data: since(rvSpx, 2), color: "#2E7D32" }], { yfmt: (v) => f(v, 0) });
   lineChart($("#ch2b", root), [{ name: "VIX − realized 21d", data: since(vrpHist, 2), color: "#C2185B" }], { ref: [0], h: 150, yfmt: (v) => f(v, 0) });
   $("#copy", root).addEventListener("click", () => { navigator.clipboard?.writeText(noteTxt); $("#copy", root).textContent = "Copied"; });
+}
+
+/** Latest market levels from FRED used to pre-fill the other workspaces (null where unavailable). */
+export async function snapshot() {
+  const J = await loadMarket(), s = J.series || {}, L = (id) => s[id]?.data.at(-1)?.[1] ?? null;
+  return { asOf: s.VIXCLS?.data.at(-1)?.[0] || s.SP500?.data.at(-1)?.[0] || null, spx: L("SP500"), ndx: L("NASDAQ100"), dji: L("DJIA"), vix: L("VIXCLS"), v3m: L("VXVCLS"), vxn: L("VXNCLS"), rvx: L("RVXCLS"), vxd: L("VXDCLS"), r3m: L("DGS3MO"), r1: L("DGS1"), r2: L("DGS2"), series: s };
+}
+/** Realized-vol cone: for each window (trading days) the distribution of rolling realized vol over `years`, plus the current value. */
+export function cone(px, wins = [10, 21, 42, 63, 126, 252], years = 5) {
+  const start = Math.max(0, px.length - Math.round(252 * years));
+  return wins.map((w) => { const xs = []; for (let i = Math.max(start, w + 1); i <= px.length; i++) { const v = realizedVol(px, w, i); if (v != null) xs.push(v * 100); } const cur = xs.at(-1) ?? null; xs.sort((a, b) => a - b); const q = (p) => (xs.length ? xs[Math.min(xs.length - 1, Math.floor(p * xs.length))] : null); return { w, min: xs[0] ?? null, p25: q(0.25), p50: q(0.5), p75: q(0.75), max: xs.at(-1) ?? null, cur, n: xs.length }; });
 }

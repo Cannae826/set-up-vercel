@@ -84,3 +84,10 @@ test("data layer: FRED allowlist and parsing; routes; module syntax", async () =
   const all = readdirSync(dir).filter((x) => x.endsWith(".js")).map((f) => readFileSync(new URL(f, dir), "utf8")).join("\n");
   assert.doesNotMatch(all, /structur(er|ing)|structured product/i, "no structuring wording in the UI");
 });
+test("beta dummy market: deterministic, complete, labelled, plausible", async () => {
+  const m = await import("../public/eqd/monitor.js"), a = m.dummyMarket(), b = m.dummyMarket();
+  assert.equal(a.mode, "dummy"); assert.match(a.source, /DUMMY/); assert.deepEqual(a.series.VIXCLS.data.at(-1), b.series.VIXCLS.data.at(-1));
+  assert.equal(Object.keys(a.series).length, 27);
+  for (const [id, s] of Object.entries(a.series)) { assert.ok(s.label && s.group, id); assert.ok(s.data.every((p) => Number.isFinite(p[1]) && p[1] > 0), id); }
+  const v = m.stats(a.series.VIXCLS.data); assert.ok(v.last > 9 && v.last < 40);
+});

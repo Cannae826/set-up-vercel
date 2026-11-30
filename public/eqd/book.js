@@ -24,6 +24,12 @@ export function addMonths(iso, m) { const d = new Date(iso + "T00:00:00Z"), day 
 
 export async function mount(root) {
   const B = { spot: 100, r: 4, q: 1.5, options: [], notes: [], ...(store("simba.eqd.book") || {}) };
+  let MK = null; try { MK = await (await import("./monitor.js")).snapshot(); } catch {}
+  const example = () => { if (!MK?.spx) return structuredClone(EX); const S = MK.spx, k = (m) => Math.round((S * m) / 25) * 25, v1 = MK.vix ?? 18, v3 = MK.v3m ?? v1;
+    return { spot: +S.toFixed(2), r: +(MK.r3m ?? 4).toFixed(2), q: 1.3, example: `Example positions (not real trades) on the S&P 500 close of ${f(S, 2)} (${MK.asOf}); vols from VIX ${f(v1, 1)} / VIX3M ${f(v3, 1)} with a simple skew.`, options: [
+      { name: "Long 1m 95% put", call: false, K: k(0.95), days: 30, vol: +(v1 + 3).toFixed(1), qty: 10, mult: 100 }, { name: "Short 1m 90% put", call: false, K: k(0.9), days: 30, vol: +(v1 + 7).toFixed(1), qty: -10, mult: 100 },
+      { name: "Short 3m 105% call", call: true, K: k(1.05), days: 91, vol: +(v3 - 3).toFixed(1), qty: -5, mult: 100 }, { name: "Long 6m ATM call", call: true, K: k(1), days: 182, vol: +v3.toFixed(1), qty: 3, mult: 100 }, { name: "Long 6m ATM put", call: false, K: k(1), days: 182, vol: +v3.toFixed(1), qty: 3, mult: 100 }] }; };
+  if (store("simba.eqd.book") == null) Object.assign(B, example());
   const save = () => store("simba.eqd.book", B);
   function render() {
     const r = B.r / 100, q = B.q / 100, G = bookGreeks(B.options, B.spot, r, q), spots = [-0.2, -0.1, -0.05, -0.02, 0, 0.02, 0.05, 0.1, 0.2], vols = [0.1, 0.05, 0, -0.05, -0.1];
@@ -34,7 +40,7 @@ export async function mount(root) {
       <div class="tscroll"><table class="t"><thead><tr><th>Position</th><th>C/P</th><th>Strike</th><th>Days</th><th>Vol %</th><th>Qty</th><th>Mult.</th><th>Value</th><th>Delta $</th><th>Vega $/pt</th><th>Theta $/d</th><th></th></tr></thead><tbody>
       ${B.options.map((o, i) => { const x = bs(B.spot, o.K, o.days / 365, r, q, o.vol / 100, o.call), n = o.qty * o.mult; return `<tr><td><input data-o="name" data-i="${i}" value="${esc(o.name)}" style="width:190px"></td><td><select data-o="call" data-i="${i}"><option value="1" ${o.call ? "selected" : ""}>C</option><option value="" ${!o.call ? "selected" : ""}>P</option></select></td>${["K", "days", "vol", "qty", "mult"].map((k) => `<td><input data-o="${k}" data-i="${i}" type="number" step="any" value="${o[k]}" style="width:76px"></td>`).join("")}<td>${f(x.price * n, 0)}</td><td>${f(x.delta * n * B.spot, 0)}</td><td>${f(x.vega * n, 0)}</td><td>${f(x.theta * n, 0)}</td><td><button data-del="${i}" aria-label="Remove">✕</button></td></tr>`; }).join("") || `<tr><td colspan="12" class="muted">No option positions.</td></tr>`}
       </tbody></table></div>
-      <div class="row"><button id="add">Add option</button><button id="ex">Load example book</button><button id="clr">Clear options</button></div>
+      <div class="row"><button id="add">Add option</button><button id="ex">Load example book</button><button id="clr">Clear options</button>${MK?.spx ? `<button id="mkspot">Spot = S&P 500 close ${f(MK.spx, 2)}</button>` : ""}</div>${B.example ? `<p class="note">${esc(B.example)}</p>` : ""}
       <div class="tiles"><div class="tile"><div class="k">Book value</div><div class="v">${f(G.pv, 0)}</div></div><div class="tile"><div class="k">Delta $</div><div class="v ${cls(G.delta$)}">${f(G.delta$, 0)}</div><div class="s">${f(G.delta$ / B.spot, 1)} units of underlying</div></div><div class="tile"><div class="k">Gamma $ / 1%</div><div class="v ${cls(G.gamma$1pct)}">${f(G.gamma$1pct, 0)}</div><div class="s">change in delta $ for a 1% move</div></div><div class="tile"><div class="k">Vega $ / vol pt</div><div class="v ${cls(G.vega$)}">${f(G.vega$, 0)}</div></div><div class="tile"><div class="k">Theta $ / day</div><div class="v ${cls(G.theta$)}">${f(G.theta$, 0)}</div></div></div>
       <h3>P&L grid — spot move × parallel vol shift (full revaluation)</h3><div class="tscroll"><table class="t"><thead><tr><th>Vol \\ Spot</th>${spots.map((s) => `<th>${sgn(s * 100, 0, "%")}</th>`).join("")}</tr></thead><tbody>${grid.map((row, i) => `<tr><td>${sgn(vols[i] * 100, 0, " pts")}</td>${row.map((v) => `<td style="${heat(v, gmax)}">${f(v, 0)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
       <h3>Time decay (spot and vol unchanged)</h3><table class="t"><tbody><tr>${[1, 5, 10, 21].map((d) => `<td>${d}d: <b class="${cls(bookGreeks(B.options, B.spot, r, q, 0, 1, d).pv - G.pv)}">${f(bookGreeks(B.options, B.spot, r, q, 0, 1, d).pv - G.pv, 0)}</b></td>`).join("")}</tr></tbody></table>
@@ -58,8 +64,9 @@ export async function mount(root) {
   root.addEventListener("click", (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest("button"); if (!b) return;
     if (b.id === "add") B.options.push({ name: "New option", call: true, K: B.spot, days: 30, vol: 20, qty: 1, mult: 100 });
-    else if (b.id === "ex") Object.assign(B, structuredClone(EX));
-    else if (b.id === "clr") B.options = [];
+    else if (b.id === "ex") Object.assign(B, example());
+    else if (b.id === "clr") { B.options = []; B.example = ""; }
+    else if (b.id === "mkspot") B.spot = +MK.spx.toFixed(2);
     else if (b.dataset.del != null) B.options.splice(+b.dataset.del, 1);
     else if (b.dataset.ndel != null) B.notes.splice(+b.dataset.ndel, 1);
     else if (b.dataset.mark != null) { const n = B.notes[+b.dataset.mark], el = $(`#mk${b.dataset.mark}`, root); el.textContent = "…"; setTimeout(() => { el.innerHTML = remark(n); }, 10); return; }

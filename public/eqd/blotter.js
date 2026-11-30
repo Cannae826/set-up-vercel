@@ -13,13 +13,18 @@ export function stats(rows) {
 }
 export async function mount(root) {
   let rows = store(KEY) || [];
+  if (store(KEY) == null) { const t = Date.now(), at = (h) => new Date(t - h * 3600000).toISOString(); rows = [
+    { id: t + 1, sample: true, at: at(1), cpty: "Private bank", label: "SAMPLE", product: "Autocallable", underlying: "SPX / NDX / RTY", side: "Investor buys", size: 5000000, tenor: "3y", terms: "KI 60%, AC 100%, CB 70%, 3m obs, memory", ref: "Model, mid", quote: "Coupon 9.8% p.a.", validity: 30, status: "Quoted", quotedAt: at(0.2), hedge: "Short downside vol + correlation", follow: "", notes: "Sample entry — not a real request" },
+    { id: t + 2, sample: true, at: at(5), cpty: "Asset manager", label: "SAMPLE", product: "Capital-protected note", underlying: "SPX", side: "Investor buys", size: 10000000, tenor: "2y", terms: "Protection 100%, cap 130%", ref: "Model, mid", quote: "Participation 58%", validity: 60, status: "Parked", hedge: "Long call spread", follow: new Date(t + 2 * 86400000).toISOString().slice(0, 10), notes: "Sample entry — waiting for client decision" },
+    { id: t + 3, sample: true, at: at(26), cpty: "Hedge fund", label: "SAMPLE", product: "Variance swap", underlying: "SPX", side: "Investor sells", size: 100000, tenor: "1y", terms: "Vega notional 100k", ref: "vs var strike", quote: "Strike 19.40", validity: 5, status: "Traded", hedge: "Strip of OTM options", follow: "", notes: "Sample entry" },
+    { id: t + 4, sample: true, at: at(30), cpty: "Corporate", label: "SAMPLE", product: "Reverse convertible", underlying: "NDX", side: "Investor buys", size: 2000000, tenor: "1y", terms: "Barrier 70%, quarterly coupon", ref: "Model, mid", quote: "Coupon 8.1% p.a.", validity: 15, status: "No trade", hedge: "", follow: "", notes: "Sample entry — priced away" }]; store(KEY, rows); }
   const draft = store("simba.eqd.rq.draft"); if (draft) { rows.unshift({ id: Date.now(), at: now(), cpty: "Private bank", label: "", side: "Investor buys", size: 1000000, ref: "Model, mid", validity: 15, status: "Open", hedge: "", follow: "", notes: "", ...draft }); store(KEY, rows); store("simba.eqd.rq.draft", null); }
   let timer = 0;
   function render() {
     const s = stats(rows);
     root.innerHTML = `<section class="card"><header><h2>Request Blotter</h2><span>${badge("this browser only", "loc")}</span></header>
       <div class="tiles"><div class="tile"><div class="k">Requests</div><div class="v">${s.n}</div></div><div class="tile"><div class="k">Hit ratio</div><div class="v">${s.hit == null ? "—" : f(s.hit * 100, 0) + "%"}</div><div class="s">traded ÷ (traded + no trade)</div></div><div class="tile"><div class="k">Pipeline</div><div class="v">${s.open}</div><div class="s">open, quoted or parked</div></div><div class="tile"><div class="k">Follow-ups due</div><div class="v ${s.due ? "dn" : ""}">${s.due}</div></div></div>
-      <div class="row"><button id="new" class="pri">New request</button><button id="csv">Export CSV</button>${rows.length ? `<button id="wipe">Delete all</button>` : ""}<label class="muted">Show <select id="flt"><option value="">All</option>${STATUS.map((x) => `<option>${x}</option>`).join("")}</select></label></div>
+      ${rows.some((r) => r.sample) ? `<p class="warn">Rows labelled SAMPLE are made-up examples to show the workflow — not real requests. <button id="nosample">Remove samples</button></p>` : ""}<div class="row"><button id="new" class="pri">New request</button><button id="csv">Export CSV</button>${rows.length ? `<button id="wipe">Delete all</button>` : ""}<label class="muted">Show <select id="flt"><option value="">All</option>${STATUS.map((x) => `<option>${x}</option>`).join("")}</select></label></div>
       <div class="tscroll"><table class="t" id="tbl"><thead><tr><th>Time</th><th>Counterparty type</th><th>Label</th><th>Product</th><th>Underlying</th><th>Side</th><th>Size</th><th>Tenor</th><th>Terms</th><th>Reference</th><th>Quote</th><th>Valid (min)</th><th>Timer</th><th>Hedge / borrow</th><th>Status</th><th>Follow-up</th><th>Notes</th><th></th></tr></thead><tbody>
       ${rows.map((r, i) => `<tr data-st="${esc(r.status)}"><td class="muted">${esc(r.at.slice(5, 16).replace("T", " "))}</td>
         <td><select data-f="cpty" data-i="${i}">${CPTY.map((c) => `<option ${r.cpty === c ? "selected" : ""}>${c}</option>`).join("")}</select></td>
@@ -48,6 +53,7 @@ export async function mount(root) {
     const b = /** @type {HTMLElement} */ (e.target).closest("button"); if (!b) return;
     if (b.id === "new") rows.unshift({ id: Date.now(), at: now(), cpty: "Private bank", label: "", product: "", underlying: "", side: "Investor buys", size: 1000000, tenor: "", terms: "", ref: "", quote: "", validity: 15, status: "Open", hedge: "", follow: "", notes: "" });
     else if (b.dataset.del != null) rows.splice(+b.dataset.del, 1);
+    else if (b.id === "nosample") rows = rows.filter((r) => !r.sample);
     else if (b.id === "wipe") { if (!confirmWipe(b)) return; rows = []; }
     else if (b.id === "csv") { const cols = ["at", "cpty", "label", "product", "underlying", "side", "size", "tenor", "terms", "ref", "quote", "validity", "quotedAt", "hedge", "status", "follow", "notes"]; const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`; const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([[cols.join(","), ...rows.map((r) => cols.map((c) => q(r[c])).join(","))].join("\n")], { type: "text/csv" })); a.download = "request-blotter.csv"; a.click(); return; }
     else return; store(KEY, rows); render();

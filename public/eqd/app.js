@@ -36,3 +36,5 @@ addEventListener("popstate", () => go(location.pathname.replace(BASE, "").replac
 const tick = () => { const c = $("#clock"); if (c) c.textContent = new Date().toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "2-digit", minute: "2-digit" }) + " ET"; };
 tick(); setInterval(tick, 30000);
 go(location.pathname.replace(BASE, "").replace(/^\//, ""), false);
+// Beta ribbon: says plainly when the numbers on screen are simulated
+import("./monitor.js").then((m) => m.loadMarket()).then((J) => { const b = document.createElement("div"); b.className = `beta ${J.mode}`; b.textContent = J.mode === "dummy" ? "BETA · Dummy data — all market numbers are simulated for demonstration, not real market data." : J.mode === "snapshot" ? `BETA · Market data from the daily FRED snapshot (${String(J.snapshot).slice(0, 10)}). Model outputs are indicative.` : "BETA · Live FRED daily closes. Model outputs are indicative."; $("#view").before(b); }).catch(() => {});
