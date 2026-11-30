@@ -13,9 +13,10 @@ let DATA = null;
 export async function loadMarket() {
   return (DATA ||= (async () => {
     let live = null, err = null;
-    try { live = await api(`/api/eqd/fred?ids=${IDS.join(",")}`); } catch (e) { err = e; }
+    const within = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(`no answer within ${ms / 1000}s`)), ms))]);
+    try { live = await within(api(`/api/eqd/fred?ids=${IDS.join(",")}`), 3500); } catch (e) { err = e; } // never keep the page waiting
     if (live && Object.keys(live.series || {}).length >= IDS.length / 2) return { ...live, mode: "live" };
-    try { const r = await fetch("/eqd/data/market.json", { cache: "no-cache" }); if (r.ok) { const j = await r.json(); if (Object.keys(j.series || {}).length) return { ...j, mode: "snapshot", liveError: String(err?.message || (live ? "partial response" : "unavailable")) }; } } catch {}
+    try { const r = await within(fetch("/eqd/data/market.json", { cache: "no-cache" }), 2000); if (r.ok) { const j = await r.json(); if (Object.keys(j.series || {}).length) return { ...j, mode: "snapshot", liveError: String(err?.message || (live ? "partial response" : "unavailable")) }; } } catch {}
     if (live && Object.keys(live.series || {}).length) return { ...live, mode: "live" };
     return dummyMarket(); // beta: never leave the terminal empty — simulated, clearly labelled
 
