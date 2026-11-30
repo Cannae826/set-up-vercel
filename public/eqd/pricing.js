@@ -17,7 +17,10 @@ const DESC = { autocall: "Autocallable note — redeems early at par plus coupon
 
 export async function mount(root) {
   const P = { ...D0, ...(store("simba.eqd.pricing") || {}) };
-  if (store("simba.eqd.pricing") == null) { try { const m = await import("./monitor.js"); const J = await m.loadMarket(); const r = J.series?.DGS1?.data.at(-1)?.[1] ?? J.series?.DGS2?.data.at(-1)?.[1]; if (r != null) P.r = +r.toFixed(2); } catch {} }
+  let MK = null; try { MK = await (await import("./monitor.js")).snapshot(); } catch {}
+  /** Market inputs from FRED: index implied vols (VIX3M / VXN / RVX) as flat vols, Treasury yield matched to tenor. */
+  const fillMarket = () => { if (!MK) return; const v = [MK.v3m ?? MK.vix, MK.vxn, MK.rvx]; P.names = ["SPX", "NDX", "RTY"]; P.vols = v.map((x, i) => (x != null ? +x.toFixed(1) : P.vols[i])); const r = +P.tenorY >= 1.5 ? MK.r2 ?? MK.r1 : MK.r1 ?? MK.r3m; if (r != null) P.r = +r.toFixed(2); P.volFrom = `market: VIX3M ${f(MK.v3m, 2)}, VXN ${f(MK.vxn, 2)}, RVX ${f(MK.rvx, 2)}, UST ${f(P.r, 2)}% (FRED, ${MK.asOf})`; };
+  if (store("simba.eqd.pricing") == null) fillMarket();
   const inp = (k, l, o = {}) => `<label>${l}<input data-k="${k}" type="${o.type || "number"}" step="${o.step || "any"}" value="${esc(P[k])}" ${o.ph ? `placeholder="${o.ph}"` : ""}></label>`;
   function form() {
     const ac = P.type === "autocall", rc = P.type === "rc", cp = P.type === "cpn";
@@ -25,7 +28,7 @@ export async function mount(root) {
       <label class="muted">Underlyings <select data-k="n">${[1, 2, 3].map((n) => `<option ${+P.n === n ? "selected" : ""}>${n}</option>`).join("")}</select></label>${+P.n > 1 ? `<span class="muted">worst-of</span>` : ""}</div>
       <p class="note">${DESC[P.type]}</p>
       <h3>Underlyings</h3><div class="tscroll"><table class="t"><thead><tr><th>Name</th><th>Vol (%)</th><th>Carry q (%)</th></tr></thead><tbody>${Array.from({ length: +P.n }, (_, i) => `<tr><td><input data-a="names" data-i="${i}" value="${esc(P.names[i] || "")}" style="width:110px"></td><td><input data-a="vols" data-i="${i}" type="number" step="0.1" value="${P.vols[i]}" style="width:80px"></td><td><input data-a="qs" data-i="${i}" type="number" step="0.1" value="${P.qs[i]}" style="width:80px"></td></tr>`).join("")}</tbody></table></div>
-      ${S.surface && +P.n === 1 ? `<div class="row"><button data-vol="atm">Use ${esc(S.chainName)} surface: ATM vol at tenor</button><button data-vol="ki">…vol at the barrier strike</button><span class="muted">${esc(P.volFrom)}</span></div>` : `<p class="note">${+P.n === 1 ? "Load a chain in Vol Surface & Skew to fill the vol from your surface." : "Vols are flat per underlying; skew is not modelled across names."} Carry = dividend yield + borrow (take it from the surface's implied carry if loaded).</p>`}
+      ${S.surface && +P.n === 1 ? `<div class="row"><button data-vol="atm">Use ${esc(S.chainName)} surface: ATM vol at tenor</button><button data-vol="ki">…vol at the barrier strike</button><span class="muted">${esc(P.volFrom)}</span></div>` : `${MK ? `<div class="row"><button data-mkt="1">Fill from market data (FRED ${esc(MK.asOf)})</button><span class="muted">${esc(P.volFrom)}</span></div>` : ""}<p class="note">${+P.n === 1 ? "Load a chain in Vol Surface & Skew to fill the vol from your surface." : "Vols are flat per underlying; skew is not modelled across names."} Index implied vols (VIX3M, VXN, RVX) are 30-day / 3-month measures used as a proxy for the note tenor. Carry = dividend yield + borrow (take it from the surface's implied carry if loaded).</p>`}
       <div class="form">
         ${inp("tenorY", "Tenor (years)", { step: "0.25" })}${!cp ? `<label>Observation<select data-k="freqM">${[[1, "Monthly"], [3, "Quarterly"], [6, "Semi-annual"], [12, "Annual"]].map(([v, l]) => `<option value="${v}" ${+P.freqM === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>` : ""}
         ${ac ? inp("ac", "Autocall level (%)") + inp("step", "Step-down / obs (%)") + inp("nc", "Non-call periods", { step: "1" }) + `<label>Coupon type<select data-k="phoenix"><option value="1" ${P.phoenix ? "selected" : ""}>Conditional (Phoenix)</option><option value="" ${!P.phoenix ? "selected" : ""}>Paid on call (snowball)</option></select></label>` + (P.phoenix ? inp("cb", "Coupon barrier (%)") + `<label>Memory<select data-k="memory"><option value="1" ${P.memory ? "selected" : ""}>Yes</option><option value="" ${!P.memory ? "selected" : ""}>No</option></select></label>` : "") : ""}
@@ -48,8 +51,10 @@ export async function mount(root) {
     const b = /** @type {HTMLElement} */ (e.target).closest("button"); if (!b) return;
     if (b.dataset.type) { P.type = b.dataset.type; frm.innerHTML = form(); save(); }
     if (b.dataset.vol) import("./surface.js").then((m) => { const days = Math.round(+P.tenorY * 365), mny = b.dataset.vol === "ki" ? pc(P.ki || 100) : 1, v = m.surfaceVol(S.surface, days, mny); if (v != null) { P.vols = [+(v * 100).toFixed(2), ...P.vols.slice(1)]; P.names = [S.chainName, ...P.names.slice(1)]; const e0 = S.surface.reduce((a, x) => (Math.abs(x.days - days) < Math.abs(a.days - days) ? x : a)); P.qs = [+(e0.carry * 100).toFixed(2), ...P.qs.slice(1)]; P.volFrom = `${b.dataset.vol === "ki" ? `vol at ${P.ki}% strike` : "ATM vol"} ${f(v * 100, 2)} and carry ${f(e0.carry * 100, 2)}% from ${S.chainName} (${e0.exp})`; frm.innerHTML = form(); save(); } });
+    if (b.dataset.mkt) { fillMarket(); frm.innerHTML = form(); save(); run(); }
     if (b.id === "price") run();
   });
+  setTimeout(run, 30); // price on open with the current inputs
   function run() {
     $("#busy", root).textContent = "Simulating…";
     setTimeout(() => {

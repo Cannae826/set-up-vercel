@@ -87,3 +87,14 @@ export async function mount(root) {
   lineChart($("#ch2b", root), [{ name: "VIX − realized 21d", data: since(vrpHist, 2), color: "#C2185B" }], { ref: [0], h: 150, yfmt: (v) => f(v, 0) });
   $("#copy", root).addEventListener("click", () => { navigator.clipboard?.writeText(noteTxt); $("#copy", root).textContent = "Copied"; });
 }
+
+/** Latest market levels from FRED used to pre-fill the other workspaces (null where unavailable). */
+export async function snapshot() {
+  const J = await loadMarket(), s = J.series || {}, L = (id) => s[id]?.data.at(-1)?.[1] ?? null;
+  return { asOf: s.VIXCLS?.data.at(-1)?.[0] || s.SP500?.data.at(-1)?.[0] || null, spx: L("SP500"), ndx: L("NASDAQ100"), dji: L("DJIA"), vix: L("VIXCLS"), v3m: L("VXVCLS"), vxn: L("VXNCLS"), rvx: L("RVXCLS"), vxd: L("VXDCLS"), r3m: L("DGS3MO"), r1: L("DGS1"), r2: L("DGS2"), series: s };
+}
+/** Realized-vol cone: for each window (trading days) the distribution of rolling realized vol over `years`, plus the current value. */
+export function cone(px, wins = [10, 21, 42, 63, 126, 252], years = 5) {
+  const start = Math.max(0, px.length - Math.round(252 * years));
+  return wins.map((w) => { const xs = []; for (let i = Math.max(start, w + 1); i <= px.length; i++) { const v = realizedVol(px, w, i); if (v != null) xs.push(v * 100); } const cur = xs.at(-1) ?? null; xs.sort((a, b) => a - b); const q = (p) => (xs.length ? xs[Math.min(xs.length - 1, Math.floor(p * xs.length))] : null); return { w, min: xs[0] ?? null, p25: q(0.25), p50: q(0.5), p75: q(0.75), max: xs.at(-1) ?? null, cur, n: xs.length }; });
+}
