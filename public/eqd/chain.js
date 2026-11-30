@@ -93,12 +93,12 @@ export function analyzeChain(quotes, S, r, valDate) {
   return out;
 }
 /** Synthetic chain for exploring the tools without market data — SVI-shaped smiles. Clearly labelled as not market data. */
-export function syntheticChain(S = 100, valDate = new Date().toISOString().slice(0, 10), r = 0.04, q = 0.015) {
+export function syntheticChain(S = 100, valDate = new Date().toISOString().slice(0, 10), r = 0.04, q = 0.015, base = 0.15) {
   const lines = ["expiry,strike,call_bid,call_ask,put_bid,put_ask"], t0 = Date.parse(valDate);
   for (const days of [14, 30, 60, 91, 182, 365, 730]) {
     const T = days / 365, exp = new Date(t0 + days * DAY).toISOString().slice(0, 10), F = S * Math.exp((r - q) * T), df = Math.exp(-r * T);
-    const atm = 0.15 + 0.04 * Math.min(1, T), skew = -0.1 / Math.sqrt(Math.max(T, 0.08)), conv = 0.15 / Math.sqrt(Math.max(T, 0.08));
-    for (let K = Math.round(S * 0.6); K <= S * 1.4; K += S * 0.025) {
+    const atm = base + 0.04 * Math.min(1, T), skew = -0.1 / Math.sqrt(Math.max(T, 0.08)), conv = 0.15 / Math.sqrt(Math.max(T, 0.08));
+    const step = S * 0.025; for (let K = Math.round(S * 0.6 / step) * step; K <= S * 1.4; K += step) {
       const k = Math.log(K / F), v = Math.max(0.05, atm + skew * k + conv * k * k), c = black(F, K, T, v, df, true), p = black(F, K, T, v, df, false);
       const sp = (x) => Math.max(0.005, x * 0.02); if (Math.min(c, p) < 0.01) continue;
       lines.push([exp, K.toFixed(2), Math.max(0, c - sp(c)).toFixed(3), (c + sp(c)).toFixed(3), Math.max(0, p - sp(p)).toFixed(3), (p + sp(p)).toFixed(3)].join(","));

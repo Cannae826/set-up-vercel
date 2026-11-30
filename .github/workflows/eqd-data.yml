@@ -1,0 +1,29 @@
+# Daily FRED snapshot for Terminal → Equity Derivatives (fallback when the live API route cannot reach FRED).
+name: eqd-data
+on:
+  schedule:
+    - cron: '17 23 * * 1-5'   # weekdays 23:17 UTC, after FRED posts the day's Cboe / index closes
+  workflow_dispatch:
+  push:
+    branches: [feature/equity-derivatives]
+    paths: ['tools/eqd/**', '.github/workflows/eqd-data.yml']
+permissions:
+  contents: write
+concurrency: { group: eqd-data-${{ github.ref }}, cancel-in-progress: true }
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node tools/eqd/snapshot.mjs
+      - name: Commit snapshot if changed
+        run: |
+          git config user.name "simba-data-bot"
+          git config user.email "simba-data-bot@users.noreply.github.com"
+          git add public/eqd/data/market.json
+          git diff --cached --quiet && exit 0
+          git commit -m "eqd: FRED market snapshot $(date -u +%F)"
+          for i in 1 2 3; do git pull --rebase -q && git push -q && exit 0; sleep 5; done; exit 1

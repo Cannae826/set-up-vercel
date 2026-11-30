@@ -9,7 +9,17 @@ const IDS = ["VIXCLS", "VXVCLS", "VXNCLS", "RVXCLS", "VXDCLS", "VXEEMCLS", "VXFX
 const GROUP_LABEL = { index: "Equity index implied vol", etf: "Country & sector ETF implied vol", cross: "Cross-asset implied vol", single: "Single-stock implied vol" };
 const DAY = 86400000;
 let DATA = null;
-export async function loadMarket() { return (DATA ||= api(`/api/eqd/fred?ids=${IDS.join(",")}`).catch((e) => { DATA = null; throw e; })); }
+/** Live FRED via /api/eqd; if that fails or returns little, the daily snapshot committed by the eqd-data workflow. */
+export async function loadMarket() {
+  return (DATA ||= (async () => {
+    let live = null, err = null;
+    try { live = await api(`/api/eqd/fred?ids=${IDS.join(",")}`); } catch (e) { err = e; }
+    if (live && Object.keys(live.series || {}).length >= IDS.length / 2) return { ...live, mode: "live" };
+    try { const r = await fetch("/eqd/data/market.json", { cache: "no-cache" }); if (r.ok) { const j = await r.json(); if (Object.keys(j.series || {}).length) return { ...j, mode: "snapshot", liveError: String(err?.message || (live ? "partial response" : "unavailable")) }; } } catch {}
+    if (live && Object.keys(live.series || {}).length) return { ...live, mode: "live" };
+    throw err || new Error("No market data returned");
+  })().catch((e) => { DATA = null; throw e; }));
+}
 
 /** Summary statistics for one daily series. */
 export function stats(data, asOf) {
@@ -45,7 +55,7 @@ export async function mount(root) {
   const groups = Object.keys(GROUP_LABEL).map((g) => [g, IDS.filter((id) => s[id]?.group === g)]).filter(([, a]) => a.length);
   const ssRatio = ["VXAPLCLS", "VXAZNCLS", "VXGOGCLS", "VXGSCLS", "VXIBMCLS"].filter((id) => st[id] && !st[id].stale && vix);
   root.innerHTML = `
-  <section class="card"><header><h2>Daily Monitor <span class="muted" style="font-weight:400">· as of ${esc(asOf)} close</span></h2><span>${badge("FRED daily closes", "obs")} ${Object.keys(J.errors || {}).length ? badge(`${Object.keys(J.errors).length} series unavailable`, "warn") : ""}</span></header>
+  <section class="card"><header><h2>Daily Monitor <span class="muted" style="font-weight:400">· as of ${esc(asOf)} close</span></h2><span>${badge(J.mode === "snapshot" ? `FRED snapshot ${esc(String(J.snapshot).slice(0, 16).replace("T", " "))} UTC` : "FRED daily closes · live", "obs")} ${Object.keys(J.errors || {}).length ? badge(`${Object.keys(J.errors).length} series unavailable`, "warn") : ""}</span></header>
     <div class="tiles">
       <div class="tile"><div class="k">VIX (30d)</div><div class="v">${f(vix, 2)}</div><div class="s"><span class="${cls(st.VIXCLS?.d1)}">${sgn(st.VIXCLS?.d1, 2)}</span> · ${Math.round((st.VIXCLS?.pct ?? 0) * 100)}th pct 1y</div></div>
       <div class="tile"><div class="k">VIX / VIX3M</div><div class="v ${term >= 1 ? "dn" : ""}">${f(term, 3)}</div><div class="s">${term == null ? "—" : term >= 1 ? "Inverted (backwardation)" : "Contango"} · ${termPct != null ? Math.round(termPct * 100) + "th pct" : ""}</div></div>
