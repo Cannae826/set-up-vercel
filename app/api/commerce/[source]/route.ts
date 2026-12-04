@@ -1,4 +1,4 @@
-// Shared SIMBA AIR / PICN public-data proxy (FRED, OpenSky; no keys, no paid services). See lib/commerce/sources.mjs.
+// SIMBA AIR public-data proxy (FRED, OpenSky; no keys, no paid services). See lib/commerce/sources.mjs.
 import { NextResponse } from 'next/server'
 import { handle } from '@/lib/commerce/sources.mjs'
 

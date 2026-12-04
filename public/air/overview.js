@@ -31,7 +31,7 @@ export async function mount(root) {
     <a data-go="flights" href="#">3D Flight Tracker<small>Live aircraft (OpenSky) on a 3D globe; click an aircraft to open its airline</small></a>
     <a data-go="supply-chain" href="#">Supply chain<small>Upstream OEMs and engines → lessors, MRO and fuel → airlines, airports, distribution → payments</small></a>
     <a data-go="payments" href="#">Payment opportunities<small>Reported revenue → modeled card volume by channel, cross-border and corporate share</small></a>
-    <a href="/terminal/picn">Pricing Intelligence & Contract Negotiation ↗<small>Contracts, pricing engine, deal economics, negotiation and consulting cases</small></a></div></section>`;
+    <a data-go="network" href="#">Routes & network<small>Airport and route exposure by airline (2014 snapshot)</small></a></div></section>`;
   lineChart($("#c1", root), [{ name: "Jet fuel $/gal", data: fuel.slice(-800) }], { yfmt: (v) => "$" + f(v, 2), h: 220 });
   lineChart($("#c2", root), [{ name: "Load factor %", data: lf.slice(-120), color: "#00897B" }], { yfmt: (v) => f(v, 0), h: 150 });
   lineChart($("#c3", root), [{ name: "CPI airline fares", data: cpi.slice(-120), color: "#7B1FA2" }], { yfmt: (v) => f(v, 0), h: 150 });

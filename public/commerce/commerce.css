@@ -1,4 +1,4 @@
-/* Additions shared by SIMBA AIR and PICN on top of /eqd/style.css (light institutional theme). */
+/* Additions for SIMBA AIR on top of /eqd/style.css (light institutional theme). */
 .kind{display:inline-block;font-size:11px;padding:0 6px;border-radius:2px;border:1px solid;margin-left:6px;vertical-align:1px;white-space:nowrap}
 .k-reported{color:#1B5E20;border-color:#A5D6A7;background:#F1F8F1}.k-modeled{color:#0D47A1;border-color:#90CAF9;background:#F0F6FD}.k-hypothetical{color:#7A3E00;border-color:#FFCC80;background:#FFF8EE}.k-actual{color:#4A148C;border-color:#CE93D8}
 .actions{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.actions a{display:inline-block;border:1px solid #9DB7D8;border-radius:3px;padding:4px 10px;font-size:13px;background:#fff}.actions a:hover{background:#F0F5FB;text-decoration:none}

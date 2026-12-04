@@ -15,7 +15,7 @@
     "test:power-equity": "node --no-warnings --test tests/power-equity.test.mjs",
     "test:power-basemap": "node --no-warnings --test tests/power-basemap.test.mjs",
     "test:eqd": "node --no-warnings --test tests/eqd.test.mjs",
-    "test:commerce": "node --no-warnings --test tests/commerce.test.mjs"
+    "test:air": "node --no-warnings --test tests/air.test.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",

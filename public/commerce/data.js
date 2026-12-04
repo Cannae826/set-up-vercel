@@ -1,12 +1,12 @@
 // @ts-check
-/* Client data access shared by SIMBA AIR and PICN. Every loader returns provenance and never waits more than a few
+/* Client data access for SIMBA AIR. Every loader returns provenance and never waits more than a few
  * seconds; when FRED is unreachable a clearly labelled BETA dummy series is returned instead (mode:"dummy"). SEC
  * financials are never simulated: when SEC is unreachable the UI says so and lets the user type figures in. */
 const within = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(`no answer within ${ms / 1000}s`)), ms))]);
 const getJson = async (u, ms = 5000) => { const r = await within(fetch(u), ms); let j = null; try { j = await r.json(); } catch {} if (!r.ok && !(j && j.series && Object.keys(j.series).length)) throw new Error(j?.error || `HTTP ${r.status}`); return j; };
 const memo = new Map(); const once = (k, f) => { if (!memo.has(k)) memo.set(k, f().catch((e) => { memo.delete(k); throw e; })); return memo.get(k); };
 
-const LAST = { RSAFS: 735000, RSGCS: 85000, RSHPCS: 39000, RSGMS: 77000, RSGASS: 52000, RSNSR: 125000, RSFSDP: 100000, DJFUELUSGULF: 2.15, LOADFACTOR: 84, AIRRPMTSID11: 82000000, CUSR0000SETG01: 260 };
+const LAST = { DJFUELUSGULF: 2.15, LOADFACTOR: 84, AIRRPMTSID11: 82000000, CUSR0000SETG01: 260 };
 /** Deterministic labelled dummy series (monthly; jet fuel daily-like weekly) used only when FRED is unreachable. */
 export function dummySeries(id, seed = 7) {
   let a = [...id].reduce((s, c) => s * 31 + c.charCodeAt(0), seed) >>> 0; const u = () => ((a = (a * 1664525 + 1013904223) >>> 0) / 4294967296);

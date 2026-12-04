@@ -6,7 +6,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { $, badge, esc, f, note, src } from "/eqd/ui.js";
 import { byIcao, byId } from "/commerce/entities.js";
 import { airlines as loadAirlines, airportIndex, opensky, routes } from "/commerce/data.js";
-import { AIRLINES, picnActions } from "./common.js";
+import { AIRLINES, airActions } from "./common.js";
 
 const D = Math.PI / 180, R0 = 1;
 const toV = (lon, lat, r = R0) => new THREE.Vector3(r * Math.cos(lat * D) * Math.cos(lon * D), r * Math.sin(lat * D), -r * Math.cos(lat * D) * Math.sin(lon * D));
@@ -62,7 +62,7 @@ export async function mount(root, q) {
   }
   function info(r) {
     const icao = icaoOf(r[1]), co = byIcao(icao), al = AL.byIcao[icao];
-    $("#sel", root).innerHTML = `<h3>${esc(r[1] || r[0])} ${mode === "sim" ? '<span class="warn">(simulated)</span>' : ""}</h3><p>${co ? `<a data-go="airline?co=${co.id}" href="#">${esc(co.name)}</a>` : esc(al?.[1] || "Operator not identified from callsign")} · ${esc(r[2] || "")} · ${f(r[4], 2)}°, ${f(r[3], 2)}° · ${r[6] ? "on ground" : `${r[5] != null ? f(r[5] * 3.281, 0) + " ft" : "alt n/a"}`}${r[7] ? ` · ${f(r[7] * 1.944, 0)} kt` : ""}${r[9] ? ` · ${esc(r[9])}` : ""}</p>${co ? picnActions(co) : ""}`;
+    $("#sel", root).innerHTML = `<h3>${esc(r[1] || r[0])} ${mode === "sim" ? '<span class="warn">(simulated)</span>' : ""}</h3><p>${co ? `<a data-go="airline?co=${co.id}" href="#">${esc(co.name)}</a>` : esc(al?.[1] || "Operator not identified from callsign")} · ${esc(r[2] || "")} · ${f(r[4], 2)}°, ${f(r[3], 2)}° · ${r[6] ? "on ground" : `${r[5] != null ? f(r[5] * 3.281, 0) + " ft" : "alt n/a"}`}${r[7] ? ` · ${f(r[7] * 1.944, 0)} kt` : ""}${r[9] ? ` · ${esc(r[9])}` : ""}</p>${co ? airActions(co) : ""}`;
   }
   let down = null; const el = renderer.domElement;
   el.addEventListener("pointerdown", (e) => (down = [e.clientX, e.clientY]));

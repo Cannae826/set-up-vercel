@@ -7,4 +7,4 @@ export const GROUPS = [
   ["Companies", [["airlines", "Airlines", "AL", L("./airlines.js")], ["airline", "Airline profile", "AL", L("./airline.js"), "airlines"], ["airports", "Airports", "AP", L("./airports.js")], ["airport", "Airport profile", "AP", L("./airport.js"), "airports"], ["network", "Routes & Network", "NET", L("./network.js")], ["supply-chain", "Supply Chain", "SC", L("./supply.js")]]],
   ["Commercial", [["payments", "Payment Opportunities", "PAY", L("./payments.js")]]],
 ];
-shell({ base: "/terminal/air", title: "SIMBA AIR", groups: GROUPS, other: [["/terminal/picn", "Pricing Intelligence & Contract Negotiation ↗", "PICN"], ["/terminal", "Terminal", "←"]] });
+shell({ base: "/terminal/air", title: "SIMBA AIR", groups: GROUPS, other: [["/terminal/space/satellites", "Space Explorer ↗", "SPC"], ["/terminal", "Terminal", "←"]] });

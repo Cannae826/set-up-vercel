@@ -1,6 +1,6 @@
 // @ts-check
-/* Shared Terminal shell for SIMBA AIR and PICN: left sidebar (grouped, collapsible icon rail), router with query
- * parameters (?co=CO-DAL, ?iata=JFK …) so pages deep-link across the two platforms. Light institutional theme from
+/* Shared Terminal shell for SIMBA AIR: left sidebar (grouped, collapsible icon rail), router with query
+ * parameters (?co=CO-DAL, ?iata=JFK …) so pages deep-link. Light institutional theme from
  * /eqd/style.css. */
 import { $, esc } from "/eqd/ui.js";
 
