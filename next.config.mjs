@@ -32,6 +32,9 @@ const nextConfig = {
       { source: '/dashboard', destination: '/terminal', permanent: false },
       { source: '/login', destination: '/terminal', permanent: false },
       { source: '/global-macro', destination: '/terminal/global-macro', permanent: false },
+      // SIMBA AIR: earlier workspace slugs → current function codes (old bookmarks and open tabs)
+      ...[['flights', 'live'], ['traffic', 'carg'], ['fleet', 'flet'], ['airlines', 'airl'], ['airline', 'airl'], ['airports', 'airp'], ['airport', 'airp'], ['network', 'rout'], ['supply-chain', 'splc'], ['payments', '']]
+        .map(([a, b]) => ({ source: `/terminal/air/${a}`, destination: `/terminal/air${b ? '/' + b : ''}`, permanent: false })),
     ]
   },
   async headers() {

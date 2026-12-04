@@ -8,7 +8,7 @@ import { ref, enrich } from "./tracker.js";
 import { CARGO, manufacturer } from "./ref.js";
 import { SEC_AIRLINES, byIcao, COMPANIES } from "./registry.js";
 
-export async function mount(root, q, go) { const icao = (q.get("icao") || "").toUpperCase(); return icao ? profile(root, icao) : list(root); }
+export async function mount(root, q, go) { const icao = (q.get("icao") || COMPANIES.find((c) => c.id === q.get("co"))?.icao || "").toUpperCase(); return icao ? profile(root, icao) : list(root); }
 const counts = (R) => { const m = new Map(); for (const a of LIVE.list) { enrich(a, R); if (a.op) m.set(a.op, (m.get(a.op) || 0) + 1); } return m; };
 async function list(root) {
   const R = await ref();
