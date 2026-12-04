@@ -18,6 +18,8 @@ const nextConfig = {
       { source: '/terminal/energy/power', destination: '/power/index.html' },
       { source: '/terminal/energy/power/:ws(regions|generation|dispatch|congestion|storage|data-centers|trading|project-finance|risk|infrastructure|data-center-atlas|plant-atlas|satellite-research|exposure|equities)', destination: '/power/index.html' },
       { source: '/terminal/energy/power/equities/:sub', destination: '/power/index.html' },
+      { source: '/terminal/air', destination: '/air/index.html' },
+      { source: '/terminal/air/:ws(flights|traffic|fuel|fleet|airlines|airline|airports|airport|network|supply-chain|payments)', destination: '/air/index.html' },
       { source: '/terminal/equity-derivatives', destination: '/eqd/index.html' },
       { source: '/terminal/equity-derivatives/:ws(surface|pricing|variance|book|requests|method)', destination: '/eqd/index.html' },
       { source: '/terminal/space', destination: '/space/index.html' },
