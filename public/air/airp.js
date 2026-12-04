@@ -1,0 +1,43 @@
+// @ts-check
+/* AIRP — airports: directory (OurAirports), profile with runways, aircraft observed nearby (live), historical
+ * route network (OpenFlights 2014). Operating statistics are marked unavailable with the source that would supply them. */
+import { esc } from "/eqd/ui.js";
+import { airportMap, runways, routes, nearby, gcKm, tag, unavailable, n0, ago, utc } from "./feed.js";
+import { ref, enrich } from "./tracker.js";
+
+export async function mount(root, q, go) {
+  const iata = (q.get("iata") || "").toUpperCase(); return iata ? profile(root, iata, go) : directory(root, q, go);
+}
+async function directory(root, q, go) {
+  const ap = await airportMap(), rt = await routes().catch(() => null), deg = rt?.degree || {};
+  const all = [...ap.map.values()].sort((a, b) => (deg[b.iata] || 0) - (deg[a.iata] || 0) || a.iata.localeCompare(b.iata));
+  root.innerHTML = `<section class="card"><header><h2><span class="code">AIRP</span>Airports</h2>${tag("reported", "OurAirports")}</header>
+    <div class="row"><input id="fq" placeholder="Filter: code, name, city or country code" style="min-width:280px" value="${esc(q.get("q") || "")}"><label class="muted"><input type="checkbox" id="fl" checked> Large only</label><span class="muted" id="cnt"></span></div>
+    <div class="tscroll" id="tb"></div><p class="src">Source: OurAirports (public domain) — ${n0(all.length)} large and medium airports with scheduled service and an IATA code. “Routes 2014” = distinct nonstop routes in the OpenFlights database (ODbL 1.0, June 2014 snapshot) ${tag("historical")}.</p></section>`;
+  const $ = (s) => /** @type {HTMLInputElement} */ (root.querySelector(s));
+  const draw = () => { const t = $("#fq").value.trim().toLowerCase(), L = $("#fl").checked; const rows = all.filter((a) => (!L || a.size === "L") && (!t || `${a.iata} ${a.icao} ${a.name} ${a.city} ${a.country}`.toLowerCase().includes(t))); $("#cnt").textContent = `${n0(rows.length)} airports`;
+    root.querySelector("#tb").innerHTML = `<table class="t"><tr><th>IATA</th><th>ICAO</th><th class="l">Name</th><th class="l">City</th><th>Country</th><th>Size</th><th>Routes 2014</th></tr>${rows.slice(0, 300).map((a) => `<tr><td><a href="/terminal/air/airp?iata=${a.iata}" data-go="airp?iata=${a.iata}"><b>${a.iata}</b></a></td><td>${esc(a.icao)}</td><td class="l">${esc(a.name)}</td><td class="l">${esc(a.city)}</td><td>${esc(a.country)}</td><td>${a.size === "L" ? "Large" : "Medium"}</td><td>${n0(deg[a.iata])}</td></tr>`).join("")}</table>${rows.length > 300 ? `<p class="muted">Showing 300 of ${n0(rows.length)} — refine the filter.</p>` : ""}`; };
+  $("#fq").addEventListener("input", draw); $("#fl").addEventListener("change", draw); draw();
+}
+async function profile(root, iata, go) {
+  const [ap, rw, rt, R] = await Promise.all([airportMap(), runways().catch(() => null), routes().catch(() => null), ref()]), a = ap.map.get(iata);
+  if (!a) { root.innerHTML = `<section class="card"><p class="warn">Unknown airport code ${esc(iata)}.</p><a href="/terminal/air/airp" data-go="airp">← All airports</a></section>`; return; }
+  const runs = rw?.byIata?.[iata] || [], served = Object.entries(rt?.airlines || {}).filter(([, pairs]) => pairs.some(([x, y]) => x === iata || y === iata)).map(([al, pairs]) => [al, pairs.filter(([x, y]) => x === iata || y === iata).length]).sort((x, y) => y[1] - x[1]);
+  root.innerHTML = `<section class="card"><header><div><a href="/terminal/air/airp" data-go="airp" class="muted">← Airports</a><h2 style="margin-top:4px"><span class="code">AIRP</span>${esc(a.iata)} · ${esc(a.name)}</h2></div><a class="btn" href="/terminal/air/live?lat=${a.lat}&lon=${a.lon}" data-go="live?lat=${a.lat}&lon=${a.lon}">Locate on globe</a></header>
+    <div class="tiles"><div class="tile"><div class="k">ICAO</div><div class="v">${esc(a.icao)}</div><div class="s">${esc(a.city)}, ${esc(a.country)}</div></div><div class="tile"><div class="k">Position</div><div class="v" style="font-size:16px">${a.lat.toFixed(3)}, ${a.lon.toFixed(3)}</div><div class="s">OurAirports</div></div><div class="tile"><div class="k">Runways</div><div class="v">${runs.length}</div><div class="s">longest ${n0(Math.max(0, ...runs.map((r) => r[1] || 0)))} ft</div></div><div class="tile"><div class="k">Routes in 2014</div><div class="v">${n0(rt?.degree?.[iata])}</div><div class="s">OpenFlights ${tag("historical")}</div></div></div></section>
+    <div class="grid2"><section class="card"><header><h2>Aircraft observed nearby</h2><span id="nst"></span></header><div id="nb"><p class="muted">Querying the ADS-B network around ${esc(iata)}…</p></div></section>
+    <section class="card"><header><h2>Runways</h2>${tag("reported", "OurAirports")}</header>${runs.length ? `<table class="t"><tr><th>Runway</th><th>Length ft</th><th>Width ft</th><th class="l">Surface</th><th>Lit</th></tr>${runs.map((r) => `<tr><td>${esc(r[0])}</td><td>${n0(r[1])}</td><td>${n0(r[2])}</td><td class="l">${esc(r[3])}</td><td>${r[4] ? "Yes" : "No"}</td></tr>`).join("")}</table>` : `<p class="muted">No runway records.</p>`}<p class="src">Source: OurAirports runways.csv (public domain); community-maintained, verify against the AIP before any operational use.</p>
+      <h3>Operating statistics</h3><dl class="kv"><dt>Passengers</dt><dd>${unavailable("ACI World / airport annual reports; US: BTS T-100 — not yet integrated")}</dd><dt>Aircraft movements</dt><dd>${unavailable("FAA ATADS (US) / EUROCONTROL (Europe) — not yet integrated")}</dd><dt>On-time performance & delays</dt><dd>${unavailable("BTS On-Time (US) / FAA ASPM — not yet integrated")}</dd><dt>Cargo tonnage</dt><dd>${unavailable("ACI / airport reports — not yet integrated")}</dd></dl></section></div>
+    <section class="card"><header><h2>Airlines serving ${esc(iata)} in 2014</h2>${tag("historical", "OpenFlights routes, June 2014")}</header>${served.length ? `<div>${served.slice(0, 40).map(([al, n]) => `<span class="pill">${esc(al)} · ${n} route${n > 1 ? "s" : ""}</span>`).join("")}</div>` : `<p class="muted">No routes in the snapshot (the route file covers the 80 largest airlines only).</p>`}<p class="src">OpenFlights route database (ODbL 1.0), June 2014 — historical network, not current schedules. Codes are IATA airline designators.</p></section>`;
+  const nb = /** @type {HTMLElement} */ (root.querySelector("#nb"));
+  try {
+    const j = await nearby(a.lat, a.lon), now = Date.now() / 1000;
+    const L = j.list.map((x) => ({ ...enrich(x, R), km: gcKm(a.lat, a.lon, x.lat, x.lon) })).filter((x) => x.km <= 80).sort((x, y) => x.km - y.km);
+    const ground = L.filter((x) => x.ground && x.km < 6), arr = L.filter((x) => !x.ground && (x.alt ?? 99999) < 12000 && (x.vs ?? 0) < -300), dep = L.filter((x) => !x.ground && (x.alt ?? 99999) < 12000 && (x.vs ?? 0) > 300);
+    const tbl = (rows) => rows.length ? `<table class="t"><tr><th>Callsign</th><th class="l">Operator</th><th>Type</th><th>Alt ft</th><th>km</th><th>Seen</th></tr>${rows.slice(0, 15).map((x) => `<tr><td><a href="/terminal/air/live?hex=${x.hex}" data-go="live?hex=${x.hex}">${esc(x.callsign || x.hex)}</a></td><td class="l">${esc(x.opName || "")}</td><td>${esc(x.type)}</td><td>${x.ground ? "gnd" : n0(x.alt)}</td><td>${n0(x.km)}</td><td>${ago(now - x.ts)}</td></tr>`).join("")}</table>` : `<p class="muted">None observed.</p>`;
+    root.querySelector("#nst").innerHTML = `${tag("observed")} <span class="muted">${utc(j.generated)}</span>`;
+    nb.innerHTML = `<div class="tiles"><div class="tile"><div class="k">Within 80 km</div><div class="v">${L.length}</div></div><div class="tile"><div class="k">Likely arriving</div><div class="v">${arr.length}</div><div class="s">&lt;12,000 ft, descending</div></div><div class="tile"><div class="k">Likely departing</div><div class="v">${dep.length}</div><div class="s">&lt;12,000 ft, climbing</div></div><div class="tile"><div class="k">On ground</div><div class="v">${ground.length}</div><div class="s">within 6 km</div></div></div>
+      <h3>Likely arriving ${tag("estimated", "Inferred from altitude and vertical rate near the airport; not a schedule")}</h3>${tbl(arr)}<h3>Likely departing ${tag("estimated")}</h3>${tbl(dep)}<h3>On the ground</h3>${tbl(ground)}
+      <p class="src">Source: ${esc(j.srcNames?.[j.src] || "adsb.lol")} point query (250 nm, rounded to 1°), filtered to 80 km. Ground coverage depends on local receivers — many airports show few ground targets. Arrival/departure is inferred from motion, not from schedules.</p>`;
+  } catch (e) { nb.innerHTML = `<p class="warn">Live lookup unavailable: ${esc(/** @type {any} */ (e).message || e)}. No aircraft are shown rather than invented ones.</p>`; }
+}
