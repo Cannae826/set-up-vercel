@@ -64,7 +64,7 @@ test("supply-chain registry: aviation only, every relationship sourced, no expos
 test("routes, navigation, reference data, no payment modules, module syntax", () => {
   const cfg = readFileSync(new URL("../next.config.mjs", import.meta.url), "utf8");
   for (const ws of ["live", "flts", "airp", "airl", "splc", "acft", "flet", "rout", "fuel", "carg", "mro", "leas", "risk", "esg", "news", "data"]) assert.match(cfg, new RegExp(`\\b${ws}\\b`));
-  assert.doesNotMatch(cfg, /terminal\/picn|payments/);
+  assert.doesNotMatch(cfg, /terminal\/picn/); assert.doesNotMatch(cfg.match(/air\/:ws\(([^)]*)\)/)[1], /payments/);
   const term = readFileSync(new URL("../public/terminal/index.html", import.meta.url), "utf8"); assert.match(term, /href="\/terminal\/air"/);
   const h = readFileSync(new URL("../public/air/index.html", import.meta.url), "utf8"); assert.match(h, /simba\.beta\.in/); assert.match(h, /noindex/); assert.match(h, /ODbL/);
   const files = readdirSync(new URL("../public/air/", import.meta.url)).filter((x) => x.endsWith(".js"));
@@ -80,4 +80,10 @@ test("FRED allowlist rejects unknown series", async () => {
   const S = await import("../lib/commerce/sources.mjs");
   assert.equal((await S.handle("fred", new URLSearchParams("ids=NOPE"))).status, 400);
   assert.ok(S.FRED.DJFUELUSGULF && S.FRED.DCOILBRENTEU);
+});
+test("old SIMBA AIR links redirect to current functions; stale tabs reload once", async () => {
+  const cfg = (await import("../next.config.mjs")).default, r = await cfg.redirects();
+  for (const [a, b] of [["flights", "/terminal/air/live"], ["airports", "/terminal/air/airp"], ["payments", "/terminal/air"]]) assert.equal(r.find((x) => x.source === `/terminal/air/${a}`)?.destination, b);
+  const rw = (await cfg.rewrites()).map((x) => x.source).join(" "); for (const a of ["flights", "airports", "payments"]) assert.ok(!new RegExp(`air/:ws\\([^)]*\\b${a}\\b`).test(rw));
+  assert.match(readFileSync(new URL("../public/commerce/shell.js", import.meta.url), "utf8"), /dynamically imported module/);
 });

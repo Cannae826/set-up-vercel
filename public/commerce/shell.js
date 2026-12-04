@@ -19,8 +19,13 @@ export function shell({ base, title, groups, other }) {
     side.querySelectorAll("a[data-ws]").forEach((a) => a.setAttribute("aria-current", String(a.getAttribute("data-ws") === parent)));
     document.title = `${w[1]} · ${title} · Simba Fund Terminal`;
     const view = $("#view"); view.innerHTML = `<p class="loading">Loading ${esc(w[1])}…</p>`;
-    try { cur?.dispose?.(); const m = await w[3](); const r = document.createElement("div"); r.style.display = "contents"; view.innerHTML = ""; view.append(r); cur = (await m.mount(r, q, go)) || null; scrollTo(0, 0); }
-    catch (e) { view.innerHTML = `<section class="card"><p class="warn">Could not load ${esc(w[1])}: ${esc(String(/** @type {any} */ (e).message || e))}</p></section>`; console.error(e); }
+    try { cur?.dispose?.(); const m = await w[3](); const r = document.createElement("div"); r.style.display = "contents"; view.innerHTML = ""; view.append(r); cur = (await m.mount(r, q, go)) || null; scrollTo(0, 0); try { sessionStorage.removeItem("simba.reloaded"); } catch {} }
+    catch (e) {
+      // A deploy replaced the modules this open tab was started with: reload once to pick up the current version.
+      const stale = /dynamically imported module|Importing a module script failed|error loading dynamically imported/i.test(String(/** @type {any} */ (e)?.message || e));
+      let tried = false; try { tried = sessionStorage.getItem("simba.reloaded") === location.pathname; if (stale && !tried) sessionStorage.setItem("simba.reloaded", location.pathname); } catch {}
+      if (stale && !tried) { location.reload(); return; }
+      view.innerHTML = `<section class="card"><p class="warn">Could not load ${esc(w[1])}: ${esc(String(/** @type {any} */ (e).message || e))}</p></section>`; console.error(e); }
     if (matchMedia("(max-width: 760px)").matches) document.body.classList.add("rail");
   }
   document.addEventListener("click", (e) => {
