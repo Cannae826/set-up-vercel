@@ -20,6 +20,8 @@ const nextConfig = {
       { source: '/terminal/energy/power/equities/:sub', destination: '/power/index.html' },
       { source: '/terminal/air', destination: '/air/index.html' },
       { source: '/terminal/air/:ws(live|flts|airp|airl|splc|acft|flet|rout|fuel|carg|mro|leas|risk|esg|news|data)', destination: '/air/index.html' },
+      { source: '/terminal/treasury', destination: '/treasury/index.html' },
+      { source: '/terminal/treasury/:ws(curve|real|auctions|debt|liquidity|calc|rv|data)', destination: '/treasury/index.html' },
       { source: '/terminal/equity-derivatives', destination: '/eqd/index.html' },
       { source: '/terminal/equity-derivatives/:ws(surface|pricing|variance|book|requests|method)', destination: '/eqd/index.html' },
       { source: '/terminal/space', destination: '/space/index.html' },
