@@ -4,7 +4,7 @@ import {
   $, ALL, VIEWS, AMBER, BAD, CAT_COL, CAT_SHORT, CLIENTS, E, GROUPS, GROUP_COL, PCOL, PSHORT, S, cls, esc, makeView, minibars, money, pct, save, show, stageHtml, stress, tipHtml,
 } from "/delta-one-3d/common.js";
 import { productChart, productLegend } from "/delta-one-3d/charts.js";
-import { GEO, geoRows, mountMap, resizeMap, updateMap } from "/delta-one-3d/page-map.js";
+import { GEO, ensureGeo, geoRows, mountMap, regionOf, resizeMap, updateMap } from "/delta-one-3d/page-map.js";
 
 let view = null;
 const COLX = { category: -54, product: 0, group: 54 };
@@ -91,9 +91,19 @@ function drawNetwork() {
   $("#ov-tools").innerHTML = S.geoSel ? `<span class="crumb warn">Filtered by map selection: ${esc(S.geoSel)} (${esc(E.GEO_DIMS[S.geoDim].toLowerCase())}) · ${rs.length} positions</span> <button type="button" class="tbtn" data-geoclear2>Clear</button>` : `<span class="crumb">Hedges have no client type, so they start at the product.</span>`;
   show(view, flowScene(rs), true); cards();
 }
+const REGION_ORDER = ["Americas", "Europe", "Asia", "Middle East & Africa", "Oceania", "Multi-region", "Other"];
+function rollupHtml(rs) {
+  const head = `<thead><tr><th></th><th class="r">Gross</th><th class="r">Net</th><th class="r">β-adj delta</th><th class="r">1-day VaR 99% (β)</th><th class="r">Share</th></tr></thead>`;
+  const tot = rs.reduce((a, r) => a + r.gross, 0);
+  const row = (k, sub) => { const t = E.sumUp(sub); return `<tr><td>${esc(k)}</td><td class="r">${esc(money(t.gross))}</td><td class="r ${cls(t.net)}">${esc(money(t.net, { sign: true }))}</td><td class="r">${esc(money(t.betaDelta, { sign: true }))}</td><td class="r">${esc(money(E.betaVaR(sub, S.vol / 100)))}</td><td class="r">${pct(tot ? t.gross / tot : 0)}</td></tr>`; };
+  const regions = REGION_ORDER.map((k) => [k, rs.filter((r) => { const c = E.geoOf(r, "market", GEO); return c && regionOf(c) === k; })]).filter(([, l]) => l.length);
+  const prods = E.PRODUCTS.map((p) => [E.PRODUCT_LABEL[p], rs.filter((r) => r.product === p)]).filter(([, l]) => l.length);
+  return `<section class="card"><header><h2>By region<small>underlying market · simulated</small></h2></header><div class="tbl-wrap"><table class="dt">${head}<tbody>${regions.map(([k, l]) => row(k, l)).join("")}</tbody></table></div></section>
+    <section class="card"><header><h2>By product<small>simulated</small></h2></header><div class="tbl-wrap"><table class="dt">${head}<tbody>${prods.map(([k, l]) => row(k, l)).join("")}</tbody></table></div></section>`;
+}
 function riskHtml() {
   const dims = Object.keys(E.GEO_DIMS), rs = ALL;
-  return dims.map((d) => {
+  return rollupHtml(rs) + dims.map((d) => {
     const agg = E.geoAggregate(rs, d, GEO), st = stress(rs);
     const credit = (code) => st.filter((c) => c.info.kind === "Bilateral" && GEO.counterparty[c.key] === code).reduce((a, c) => a + c.exposure, 0);
     const rows = agg.map((a) => {
@@ -101,7 +111,7 @@ function riskHtml() {
       return `<tr data-geopick="${a.code}" data-geopickdim="${d}" style="cursor:pointer"><td>${esc(a.code)}</td><td class="r">${esc(money(a.gross))}</td><td class="r ${cls(a.net)}">${esc(money(a.net, { sign: true }))}</td><td class="r">${esc(money(a.betaDelta, { sign: true }))}</td><td class="r">${esc(money(E.betaVaR(sub, S.vol / 100)))}</td><td class="r ${cls(a.pnl)}">${esc(money(a.pnl, { sign: true }))}</td><td class="r">${pct(a.share)}</td><td class="r">${a.clients}</td>${d === "counterparty" ? `<td class="r ${credit(a.code) > 0 ? "down" : ""}">${esc(money(credit(a.code)))}</td>` : ""}</tr>`;
     }).join("");
     return `<section class="card"><header><h2>${esc(E.GEO_DIMS[d])}<small>simulated · click a row to open it on the map</small></h2></header><div class="tbl-wrap"><table class="dt"><thead><tr><th>Geography</th><th class="r">Gross</th><th class="r">Net</th><th class="r">β-adj delta</th><th class="r">1-day VaR 99% (β)</th><th class="r">P&amp;L</th><th class="r">Share</th><th class="r">Clients</th>${d === "counterparty" ? `<th class="r">Stressed credit exp.</th>` : ""}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
-  }).join("") + `<p class="explain">Codes are ISO country codes; X-EZ Eurozone, X-EU Europe, X-EM emerging markets and X-GL global are multi-country benchmarks and are not split into countries. Geography is a simulation assumption. VaR uses the same β-only formula as the rest of the dashboard at the current scenario volatility.</p>`;
+  }).join("") + `<p class="explain">Codes are ISO country codes; X-EZ Eurozone, X-EU Europe, X-EM emerging markets and X-GL global are multi-country benchmarks and are not split into countries. Regions: Asia follows UN M49 (Turkey and the Gulf under West Asia); Russia is counted in Europe. Geography is a simulation assumption. VaR uses the same β-only formula as the rest of the dashboard at the current scenario volatility.</p>`;
 }
 let tabRoot = null;
 function showTab(key) {
@@ -111,7 +121,7 @@ function showTab(key) {
   const el = $("#ov-body");
   if (key === "map") mountMap(el);
   else if (key === "network") mountNetwork(el);
-  else el.innerHTML = riskHtml();
+  else ensureGeo().catch(() => {}).then(() => { if (S.geoTab === "risk") el.innerHTML = riskHtml(); });
 }
 
 export default {

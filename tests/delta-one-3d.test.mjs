@@ -193,3 +193,26 @@ test("geography: each dimension reconciles to its own total and the dimensions s
   // multi-country benchmarks are not allocated to countries
   assert.equal(E.geoOf(rows.find((r) => r.id === "T8"), "market", GEO), "X-GL");
 });
+
+/* ---------- 3D Earth: Asia coverage and classification ---------- */
+import { ASIA_SUBREGIONS, MSCI_CLASS, SMALL_PLACES } from "../public/delta-one-3d/sim-data.js";
+import { readFileSync } from "node:fs";
+const WORLD_IDS = new Set(JSON.parse(readFileSync(new URL("../public/delta-one-3d/world.geo.json", import.meta.url))).features.map((f) => f.id));
+
+test("every Asian country in the subregion list is selectable (boundary or point marker)", () => {
+  const missing = Object.values(ASIA_SUBREGIONS).flat().filter((c) => !WORLD_IDS.has(c) && !SMALL_PLACES[c]);
+  assert.deepEqual(missing, []);
+});
+test("Asian subregions do not overlap", () => {
+  const all = Object.values(ASIA_SUBREGIONS).flat();
+  assert.equal(new Set(all).size, all.length);
+});
+test("MSCI classification is separate from geography and has no double entries", () => {
+  const all = Object.values(MSCI_CLASS).flat();
+  assert.equal(new Set(all).size, all.length);
+  assert.ok(MSCI_CLASS.Developed.includes("JPN") && MSCI_CLASS.Emerging.includes("CHN"));
+  for (const k of Object.keys(MSCI_CLASS)) assert.ok(!(k in ASIA_SUBREGIONS));
+});
+test("small places have valid coordinates", () => {
+  for (const [c, p] of Object.entries(SMALL_PLACES)) assert.ok(Math.abs(p.at[0]) <= 180 && Math.abs(p.at[1]) <= 90, c);
+});
