@@ -1,0 +1,36 @@
+// @ts-check
+/* AUCT — Treasury auctions: announced schedule, recent results, and tenor history (bid-to-cover, stop-out yield,
+ * bidder mix vs trailing average). Tails need when-issued yields, which are not public — shown as unavailable. */
+import { esc, f, lineChart, cls } from "/eqd/ui.js";
+import { api, usd, unavailable, COLORS } from "./data.js";
+import { normTerm, shares, trailing } from "./bondmath.js";
+
+const C = { date: 0, issue: 1, mat: 2, type: 3, term: 4, cusip: 5, reo: 6, off: 7, tend: 8, acc: 9, btc: 10, hy: 11, hr: 12, cpn: 13, pd: 14, dir: 15, ind: 16, comp: 17 };
+const TENORS = [["Note", "2-Year"], ["Note", "3-Year"], ["Note", "5-Year"], ["Note", "7-Year"], ["Note", "10-Year"], ["Bond", "20-Year"], ["Bond", "30-Year"], ["TIPS", "5-Year"], ["TIPS", "10-Year"], ["Bill", "13-Week"], ["Bill", "26-Week"], ["Bill", "52-Week"]];
+const rate = (r) => (r[C.hy] ?? r[C.hr]);
+const sec = (r) => (normTerm(r[C.term]) === r[C.term] ? `${esc(r[C.term])} ${esc(r[C.type])}` : `${esc(normTerm(r[C.term]))} ${esc(r[C.type])} <span class="muted">(reopening, ${esc(r[C.term])} remaining)</span>`);
+export async function mount(root, q) {
+  let sel = q.get("t") || "Note|10-Year";
+  root.innerHTML = `<section class="card"><header><h2>Upcoming auctions</h2><span class="badge">TreasuryDirect</span></header><div class="tscroll" id="up"><p class="muted">Loading…</p></div></section>
+    <section class="card"><header><h2>Recent results (21 days)</h2></header><div class="tscroll" id="rec"><p class="muted">Loading…</p></div></section>
+    <section class="card"><header><h2>Tenor history</h2><select id="ten">${TENORS.map(([t, n]) => `<option value="${t}|${n}"${`${t}|${n}` === sel ? " selected" : ""}>${n} ${t}</option>`).join("")}</select></header><div class="grid3"><div id="c1"></div><div id="c2"></div><div id="c3"></div></div><div class="tscroll" id="hist"></div>
+      <p class="note">Bid-to-cover = total tendered ÷ total accepted. Bidder shares are of competitive accepted. “vs avg” compares with the previous six auctions of the same tenor (reopenings included). The auction <b>tail</b> (stop-out minus when-issued yield at 1 pm) is not computed: when-issued quotes are dealer data and not public.</p></section>`;
+  const $ = (s) => /** @type {HTMLElement} */ (root.querySelector(s));
+  const mix = (r) => shares(r[C.pd], r[C.dir], r[C.ind], r[C.comp]);
+  api("upcoming").then((j) => { $("#up").innerHTML = j.rows.length ? `<table class="t"><tr><th class="l">Auction date</th><th class="l">Security</th><th class="l">CUSIP</th><th>Offering</th><th class="l">Announced</th><th class="l">Issue</th><th class="l">Maturity</th></tr>${j.rows.map((r) => `<tr><td class="l"><b>${esc(r[C.date])}</b></td><td class="l">${sec(r)}${r[C.reo] ? ' <span class="chip">reopening</span>' : ""}</td><td class="l">${esc(r[C.cusip])}</td><td>${usd(r[C.off])}</td><td class="l">${esc(r[18] || "—")}</td><td class="l">${esc(r[C.issue])}</td><td class="l">${esc(r[C.mat])}</td></tr>`).join("")}</table><p class="src">Source: ${esc(j.source)} (<a href="${esc(j.url)}" target="_blank" rel="noopener noreferrer">treasurydirect.gov</a>). Retrieved via SIMBA, cached 15 min.</p>` : `<p class="muted">No announced auctions returned.</p>`; }).catch((e) => { $("#up").innerHTML = unavailable("Announced auctions", e.message); });
+  api("auctions?days=21").then((j) => { $("#rec").innerHTML = j.rows.length ? `<table class="t"><tr><th class="l">Date</th><th class="l">Security</th><th class="l">CUSIP</th><th>Offering</th><th>High yield / rate %</th><th>Coupon %</th><th>Bid-to-cover</th><th>Indirect</th><th>Direct</th><th>Dealers</th><th>Tail</th></tr>${j.rows.map((r) => { const m = mix(r); return `<tr><td class="l">${esc(r[C.date])}</td><td class="l">${sec(r)}</td><td class="l">${esc(r[C.cusip])}</td><td>${usd(r[C.off])}</td><td>${f(rate(r), 3)}</td><td>${r[C.cpn] ? f(r[C.cpn], 3) : "—"}</td><td><b>${f(r[C.btc], 2)}</b></td><td>${m ? f(100 * m.indirect, 1) + "%" : "—"}</td><td>${m ? f(100 * m.direct, 1) + "%" : "—"}</td><td>${m ? f(100 * m.dealer, 1) + "%" : "—"}</td><td class="muted" title="Needs when-issued yields (not public)">n/a</td></tr>`; }).join("")}</table><p class="src">Source: ${esc(j.source)}. Bills: high investment (bond-equivalent) rate. ${esc(j.note || "")}</p>` : `<p class="muted">No auctions in the last 21 days.</p>`; }).catch((e) => { $("#rec").innerHTML = unavailable("Auction results", e.message); });
+  async function hist() {
+    const [type, term] = sel.split("|"); $("#hist").innerHTML = `<p class="muted">Loading ${esc(term)} ${esc(type)} auctions…</p>`; $("#c1").innerHTML = $("#c2").innerHTML = $("#c3").innerHTML = "";
+    try {
+      const j = await api(`auctions?type=${type}&days=${type === "Bill" ? 400 : 1500}`), R = j.rows.filter((r) => normTerm(r[C.term]) === term && r[C.btc] != null).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+      if (!R.length) { $("#hist").innerHTML = `<p class="muted">No completed ${esc(term)} ${esc(type)} auctions in the returned window.</p>`; return; }
+      const btc = R.map((r) => r[C.btc]), ind = R.map((r) => mix(r)?.indirect ?? null), tb = trailing(btc), ti = trailing(ind);
+      lineChart($("#c1"), [{ name: "High yield / rate %", color: COLORS[0], data: R.map((r) => [r[C.date], rate(r)]).filter((p) => p[1] != null), dots: true }], { h: 200, yfmt: (v) => `${v.toFixed(2)}%` });
+      lineChart($("#c2"), [{ name: "Bid-to-cover", color: COLORS[1], data: R.map((r) => [r[C.date], r[C.btc]]), dots: true }, { name: "Trailing 6-auction average", color: COLORS[3], dash: true, data: R.map((r, i) => [r[C.date], tb[i]]).filter((p) => p[1] != null) }], { h: 200 });
+      const mx = R.map((r) => [r[C.date], mix(r)]).filter((p) => p[1]);
+      lineChart($("#c3"), [["Indirect", "indirect", COLORS[2]], ["Direct", "direct", COLORS[0]], ["Dealers", "dealer", COLORS[4]]].map(([n, k, c]) => ({ name: `${n} %`, color: c, data: mx.map((p) => [p[0], 100 * p[1][k]]) })), { h: 200, y0: 0, yfmt: (v) => `${v.toFixed(0)}%` });
+      $("#hist").innerHTML = `<table class="t"><tr><th class="l">Date</th><th class="l">Security</th><th>Size</th><th>High %</th><th>Bid-to-cover</th><th>vs avg</th><th>Indirect</th><th>vs avg</th><th>Dealers</th></tr>${R.slice(-14).reverse().map((r) => { const i = R.indexOf(r), m = mix(r), db = tb[i] != null ? r[C.btc] - tb[i] : null, di = ti[i] != null && ind[i] != null ? (ind[i] - ti[i]) * 100 : null; return `<tr><td class="l">${esc(r[C.date])}</td><td class="l">${sec(r)}</td><td>${usd(r[C.off])}</td><td>${f(rate(r), 3)}</td><td><b>${f(r[C.btc], 2)}</b></td><td class="${cls(db)}">${db == null ? "—" : (db > 0 ? "+" : "") + f(db, 2)}</td><td>${m ? f(100 * m.indirect, 1) + "%" : "—"}</td><td class="${cls(di)}">${di == null ? "—" : (di > 0 ? "+" : "") + f(di, 1) + " pp"}</td><td>${m ? f(100 * m.dealer, 1) + "%" : "—"}</td></tr>`; }).join("")}</table><p class="src">${R.length} auctions from ${esc(R[0][0])} to ${esc(R[R.length - 1][0])}. Source: ${esc(j.source)}. ${esc(j.note || "")}</p>`;
+    } catch (e) { $("#hist").innerHTML = unavailable("Auction history", /** @type {any} */ (e).message); }
+  }
+  $("#ten").addEventListener("change", (e) => { sel = /** @type {HTMLSelectElement} */ (e.target).value; hist(); }); hist();
+}

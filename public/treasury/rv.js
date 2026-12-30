@@ -1,0 +1,25 @@
+// @ts-check
+/* RV — carry & roll-down by tenor on today's constant-maturity curve funded at SOFR, and a DV01-neutral curve-trade
+ * builder. Estimates assume an unchanged curve and simplified conventions. */
+import { esc, f, cls } from "/eqd/ui.js";
+import { fred, CURVE, CURVE_IDS, last } from "./data.js";
+import { risk, carryRoll, hedgeRatio, interp } from "./bondmath.js";
+
+export async function mount(root) {
+  root.innerHTML = `<section class="card"><header><h2>Carry &amp; Roll-down</h2><span id="as"></span></header><div class="form"><label>Horizon (months)<input id="h" type="number" value="3" min="1" max="12"></label><label>Funding rate %<input id="fu" type="number" step="0.01"></label></div><div class="tscroll" id="cr"><p class="muted">Loading FRED…</p></div>
+    <p class="note">Par bond at each tenor. Carry = (yield − funding) × horizon, converted to bp of yield by dividing by modified duration. Roll-down = yield fall from rolling down an unchanged curve (yield at T minus yield at T − horizon, linear interpolation between FRED tenors). Carry + roll = how far the yield can rise over the horizon before the position loses money. Horizon return ≈ roll-down × modified duration + (yield − funding) × horizon. Estimates; real repo rates for specific issues differ from SOFR (specials).</p></section>
+    <section class="card"><header><h2>DV01-neutral curve trade</h2><span class="badge">Calculated</span></header><div class="form"><label>Short-end leg<select id="a"></select></label><label>Long-end leg<select id="b"></select></label><label>Direction<select id="dir"><option value="st">Steepener (buy short end, sell long end)</option><option value="fl">Flattener (sell short end, buy long end)</option></select></label><label>Short-end face ($mm)<input id="qa" type="number" value="100"></label><label>Curve move (bp)<input id="mv" type="number" value="10"></label></div><div id="tr"></div></section>`;
+  const $ = (s) => /** @type {HTMLInputElement} */ (root.querySelector(s));
+  let S; try { S = (await fred([...CURVE_IDS, "SOFR"])).s; if (!last(S.DGS10)) throw new Error("no data"); } catch (e) { root.querySelector("#cr").innerHTML = `<p class="warn">FRED unavailable: ${esc(/** @type {any} */ (e).message)}</p>`; return; }
+  const curve = CURVE.map(([, id, t]) => [t, last(S[id])?.[1] ?? NaN]), d0 = last(S.DGS10)[0]; $("#fu").value = (last(S.SOFR)?.[1] ?? 0).toFixed(2);
+  root.querySelector("#as").innerHTML = `<span class="badge">Curve: FRED H.15 as of ${esc(d0)} · SOFR ${esc(last(S.SOFR)?.[0] || "")}</span>`;
+  const T = CURVE.filter(([, , t]) => t >= 1); const opts = (sel) => T.map(([l, , t]) => `<option value="${t}"${l === sel ? " selected" : ""}>${l}</option>`).join(""); root.querySelector("#a").innerHTML = opts("2Y"); root.querySelector("#b").innerHTML = opts("10Y");
+  const draw = () => { const h = +$("#h").value || 3, fu = +$("#fu").value;
+    root.querySelector("#cr").innerHTML = `<table class="t"><tr><th class="l">Tenor</th><th>Yield %</th><th>Mod. duration</th><th>Carry (bp of yield)</th><th>Roll-down (bp)</th><th>Carry + roll (bp)</th><th>Horizon return (per 100)</th></tr>${T.map(([l, , t]) => { const r = carryRoll(curve, t, h, fu); if (!r) return ""; return `<tr><td class="l"><b>${l}</b></td><td>${f(r.y0, 3)}</td><td>${f(r.modified, 2)}</td><td class="${cls(r.carryBp)}">${f(r.carryBp, 1)}</td><td class="${cls(r.rollBp)}">${f(r.rollBp, 1)}</td><td class="${cls(r.totalBp)}"><b>${f(r.totalBp, 1)}</b></td><td class="${cls(r.priceGain)}">${f(r.priceGain, 3)}</td></tr>`; }).join("")}</table>`;
+    const ta = +$("#a").value, tb = +$("#b").value, ya = interp(curve, ta), yb = interp(curve, tb), qa = +$("#qa").value * 1e6, mv = +$("#mv").value;
+    if (ta >= tb || ya == null || yb == null) { root.querySelector("#tr").innerHTML = `<p class="warn">Choose a short-end leg shorter than the long-end leg.</p>`; return; }
+    const ra = risk(ya, ya, ta), rb = risk(yb, yb, tb), k = /** @type {number} */ (hedgeRatio(ra.dv01, rb.dv01)), qb = qa * k, dvA = (ra.dv01 * qa) / 100, st = $("#dir").value === "st" ? 1 : -1;
+    root.querySelector("#tr").innerHTML = `<dl class="kv"><dt>Short-end leg</dt><dd>${st > 0 ? "Buy" : "Sell"} $${f(qa / 1e6, 1)}mm ${ta}Y par (yield ${f(ya, 3)}%, DV01 $${f(dvA, 0)}/bp)</dd><dt>Long-end leg</dt><dd>${st > 0 ? "Sell" : "Buy"} $${f(qb / 1e6, 1)}mm ${tb}Y par (yield ${f(yb, 3)}%, DV01 $${f((rb.dv01 * qb) / 100, 0)}/bp)</dd><dt>Hedge ratio (long-end face per short-end face)</dt><dd>${f(k, 3)}</dd><dt>Net parallel DV01</dt><dd>$0 by construction</dd><dt>Spread now</dt><dd>${f((yb - ya) * 100, 1)} bp</dd><dt>P&amp;L if the curve ${mv >= 0 ? "steepens" : "flattens"} ${Math.abs(mv)} bp</dt><dd class="${cls(st * mv)}"><b>$${f(st * mv * dvA, 0)}</b> (approx., first-order)</dd></dl><p class="note">Hedge ratio from par-bond DV01s on the current curve. Ignores convexity, carry differences, and repo; real trades use specific on-the-run CUSIPs or futures.</p>`;
+  };
+  root.querySelectorAll(".form").forEach((x) => x.addEventListener("input", draw)); draw();
+}
